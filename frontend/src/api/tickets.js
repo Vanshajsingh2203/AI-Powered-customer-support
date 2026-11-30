@@ -1,6 +1,10 @@
 
 import api from './axios';
 
+// AI requests can take longer than normal API calls. The backend allows
+// Gemini up to 60 seconds, so this must stay longer than that.
+const AI_REQUEST_TIMEOUT_MS = 70000;
+
 // Get tickets belonging to the logged-in customer.
 export const getCustomerTickets = async (params = {}) => {
   const response = await api.get('/tickets/', {
@@ -52,7 +56,22 @@ export const sendTicketMessage = async (
 
 // Generate AI summary for a ticket.
 export const getTicketSummary = async (ticketId) => {
-  const response = await api.post(`/tickets/${ticketId}/summary`);
+  const response = await api.post(
+    `/tickets/${ticketId}/summary`,
+    undefined,
+    { timeout: AI_REQUEST_TIMEOUT_MS }
+  );
+
+  return response.data;
+};
+
+// Generate AI suggested reply for a ticket.
+export const getTicketSuggestedReply = async (ticketId) => {
+  const response = await api.post(
+    `/tickets/${ticketId}/suggested-reply`,
+    undefined,
+    { timeout: AI_REQUEST_TIMEOUT_MS }
+  );
 
   return response.data;
 };

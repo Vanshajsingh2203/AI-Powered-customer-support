@@ -314,14 +314,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/admin/tickets"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <AdminTicketManagementPage />
-            </ProtectedRoute>
-          }
-        />
         {/* Admin ticket details */}
         <Route
           path="/admin/tickets/:ticketId"

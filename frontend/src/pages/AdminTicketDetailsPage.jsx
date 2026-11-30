@@ -13,6 +13,7 @@ import {
   getTicketMessages,
   sendTicketMessage,
   getTicketSummary,
+  getTicketSuggestedReply,
 } from '../api/tickets';
 
 // Status transitions allowed by the backend.
@@ -63,6 +64,11 @@ function AdminTicketDetailsPage() {
   const [summary, setSummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState('');
+
+  // AI reply draft states.
+  const [replyDraft, setReplyDraft] = useState('');
+  const [replyLoading, setReplyLoading] = useState(false);
+  const [replyError, setReplyError] = useState('');
 
   // Load ticket and conversation.
   useEffect(() => {
@@ -209,6 +215,69 @@ function AdminTicketDetailsPage() {
       );
     } finally {
       setSummaryLoading(false);
+    }
+  };
+
+  // Generate AI suggested reply for the ticket conversation.
+  const handleGenerateReply = async () => {
+    if (replyLoading) {
+      return;
+    }
+
+    try {
+      setReplyLoading(true);
+      setReplyError('');
+      setReplyDraft('');
+
+      const replyData = await getTicketSuggestedReply(ticketId);
+
+      setReplyDraft(replyData.suggested_reply);
+      setSuccess('AI suggested reply generated successfully.');
+    } catch (err) {
+      console.error('Failed to generate reply:', err);
+
+      setReplyError(
+        err.response?.data?.detail ||
+        'Unable to generate suggested reply.'
+      );
+    } finally {
+      setReplyLoading(false);
+    }
+  };
+
+  // Send the drafted reply as a public message.
+  const handleSendDraftReply = async () => {
+    const content = replyDraft.trim();
+
+    if (!content || sending) {
+      return;
+    }
+
+    try {
+      setSending(true);
+      setError('');
+
+      const sentMessage = await sendTicketMessage(ticketId, {
+        content,
+        is_internal: false,
+      });
+
+      setMessages((previousMessages) => [
+        ...previousMessages,
+        sentMessage,
+      ]);
+
+      setReplyDraft('');
+      setReplyError('');
+      setSuccess('Reply sent successfully.');
+    } catch (err) {
+      console.error('Failed to send reply:', err);
+
+      setError(
+        err.response?.data?.detail || 'Unable to send reply.'
+      );
+    } finally {
+      setSending(false);
     }
   };
 
@@ -550,6 +619,50 @@ function AdminTicketDetailsPage() {
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* AI Suggested Reply */}
+      <div className="card shadow-sm mb-4">
+        <div className="card-header bg-white">
+          <h5 className="mb-0">AI Suggested Reply</h5>
+        </div>
+        <div className="card-body">
+          <div className="d-flex justify-content-between align-items-start mb-3">
+            <button
+              type="button"
+              className="btn btn-info w-100"
+              disabled={replyLoading}
+              onClick={handleGenerateReply}
+            >
+              {replyLoading ? 'Generating...' : 'Generate AI Reply'}
+            </button>
+          </div>
+          {replyError && (
+            <div className="alert alert-danger">{replyError}</div>
+          )}
+          {replyDraft && (
+            <div className="mb-3">
+              <label className="form-label">Draft Reply (editable)</label>
+              <textarea
+                className="form-control"
+                rows="4"
+                value={replyDraft}
+                onChange={(event) => setReplyDraft(event.target.value)}
+                disabled={replyLoading}
+              />
+            </div>
+          )}
+          {replyDraft && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!replyDraft.trim() || sending}
+              onClick={handleSendDraftReply}
+            >
+              {sending ? 'Sending...' : 'Send as Public Reply'}
+            </button>
+          )}
         </div>
       </div>
 

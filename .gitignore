@@ -342,3 +342,5 @@ dist-ssr
 
 # Local integration test credentials
 test_config.local.json
+
+claude.md

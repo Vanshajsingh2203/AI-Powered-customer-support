@@ -13,6 +13,19 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
+# Maximum seconds to wait for a structured model response. Used by every
+# structured AI call (classification, summary, suggested reply).
+STRUCTURED_LLM_TIMEOUT_SECONDS = 60.0
+
+
+class LLMTimeoutError(RuntimeError):
+    """
+    Raised when the AI model does not respond within the timeout.
+
+    Subclasses RuntimeError so existing error handling keeps working,
+    while still letting logs and tests tell timeouts apart from other failures.
+    """
+
 
 async def generate_text(
     prompt: str,
@@ -47,7 +60,7 @@ async def generate_structured(
     prompt: str,
     output_model: Type[T],
     system_instruction: str = "You are a helpful AI assistant.",
-    timeout_seconds: float = 30.0,
+    timeout_seconds: float = STRUCTURED_LLM_TIMEOUT_SECONDS,
 ) -> T:
     """
     Generate a structured Pydantic output using LangChain's with_structured_output().
@@ -66,7 +79,8 @@ async def generate_structured(
 
     Raises:
         ValueError: If the model fails to produce valid structured output.
-        RuntimeError: If the model invocation fails entirely.
+        LLMTimeoutError: If the model does not respond within timeout_seconds.
+        RuntimeError: If the model invocation fails for any other reason.
     """
 
     try:
@@ -82,19 +96,20 @@ async def generate_structured(
 
         chain = prompt_template | structured_model
 
-        try:
-            response = await asyncio.wait_for(
-                chain.ainvoke(
-                    {
-                        "system_instruction": system_instruction,
-                        "prompt": prompt,
-                    }
-                ),
-                timeout=timeout_seconds,
-            )
-        except asyncio.TimeoutError as exc:
-            logger.error("Structured LLM invocation timed out after %ss", timeout_seconds)
-            raise RuntimeError("AI model invocation timed out") from exc
+        response = await asyncio.wait_for(
+            chain.ainvoke(
+                {
+                    "system_instruction": system_instruction,
+                    "prompt": prompt,
+                }
+            ),
+            timeout=timeout_seconds,
+        )
+
+    except asyncio.TimeoutError as exc:
+        # Caught separately so a timeout is not re-wrapped as a generic failure.
+        logger.error("Structured LLM invocation timed out after %ss", timeout_seconds)
+        raise LLMTimeoutError("AI model invocation timed out") from exc
 
     except Exception as exc:
         # Do not expose API keys or internal configuration in error messages.

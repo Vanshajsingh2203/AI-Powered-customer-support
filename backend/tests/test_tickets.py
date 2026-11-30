@@ -755,7 +755,7 @@ async def test_ticket_summary_customer_403(client, user_factory, auth_headers):
     ticket = response.json()
 
     with patch(
-        "app.ai.services.llm_service.generate_structured",
+        "app.ai.services.ticket_ai_service.generate_structured",
         new_callable=AsyncMock,
     ) as mock_generate:
         response = await client.post(
@@ -815,3 +815,358 @@ async def test_ticket_summary_unassigned_agent_403(
 
     assert response.status_code == 403, response.text
     mock_generate.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# AI suggested reply tests
+# ---------------------------------------------------------------------------
+
+# Patch the name used inside the service module, because ticket_ai_service
+# imports generate_structured directly.
+GENERATE_STRUCTURED_PATH = "app.ai.services.ticket_ai_service.generate_structured"
+
+PUBLIC_REPLY_FIELDS = {"suggested_reply", "confidence", "reasoning"}
+
+
+def _make_reply_analysis():
+    """Build the internal analysis object the mocked model returns."""
+    from app.schemas.ai.sentiment import TicketReplyAnalysis
+
+    return TicketReplyAnalysis(
+        customer_sentiment="NEGATIVE",
+        customer_emotion="FRUSTRATED",
+        sentiment_confidence=0.9,
+        sentiment_reasoning="Customer is upset about being charged twice.",
+        suggested_reply="Sorry about the duplicate charge. Could you share the charge dates?",
+        reply_confidence=0.8,
+        reply_reasoning="Acknowledges the issue and asks for details to investigate.",
+    )
+
+
+async def _create_ticket(client, auth_headers, customer):
+    """Create a ticket as the customer and return its JSON."""
+    response = await client.post(
+        "/api/v1/tickets/",
+        headers=auth_headers(customer),
+        json={
+            "title": "Duplicate charge on my account",
+            "description": "I was charged twice for the same subscription.",
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+async def _assign_ticket(db_session, ticket_id, agent):
+    """Assign the ticket directly to the given agent."""
+    from uuid import UUID
+    from sqlalchemy import select
+    from app.models.ticket import Ticket
+
+    result = await db_session.execute(
+        select(Ticket).where(Ticket.id == UUID(ticket_id))
+    )
+    ticket_obj = result.scalar_one()
+    ticket_obj.assigned_agent_id = agent.id
+    await db_session.flush()
+
+
+@pytest.mark.asyncio
+async def test_suggested_reply_admin(client, user_factory, auth_headers):
+    """Admin gets a public reply with only the three public fields."""
+    from unittest.mock import patch, AsyncMock
+    from app.schemas.ai.sentiment import TicketReplyAnalysis
+
+    customer = await user_factory(role="CUSTOMER")
+    admin = await user_factory(role="ADMIN")
+    ticket = await _create_ticket(client, auth_headers, customer)
+
+    with patch(GENERATE_STRUCTURED_PATH, new_callable=AsyncMock) as mock_generate:
+        mock_generate.return_value = _make_reply_analysis()
+
+        response = await client.post(
+            f"/api/v1/tickets/{ticket['id']}/suggested-reply",
+            headers=auth_headers(admin),
+        )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+
+    # Only public fields are returned; internal sentiment stays hidden.
+    assert set(data.keys()) == PUBLIC_REPLY_FIELDS
+    assert data["suggested_reply"] == (
+        "Sorry about the duplicate charge. Could you share the charge dates?"
+    )
+    assert data["confidence"] == 0.8
+    assert data["reasoning"] == (
+        "Acknowledges the issue and asks for details to investigate."
+    )
+
+    # Exactly one structured call, using the internal analysis schema.
+    mock_generate.assert_called_once()
+    assert mock_generate.call_args.kwargs["output_model"] is TicketReplyAnalysis
+
+
+@pytest.mark.asyncio
+async def test_suggested_reply_assigned_agent(
+    client, user_factory, auth_headers, db_session
+):
+    """Assigned agent can generate a suggested reply."""
+    from unittest.mock import patch, AsyncMock
+
+    customer = await user_factory(role="CUSTOMER")
+    agent = await user_factory(role="AGENT")
+    ticket = await _create_ticket(client, auth_headers, customer)
+    await _assign_ticket(db_session, ticket["id"], agent)
+
+    with patch(GENERATE_STRUCTURED_PATH, new_callable=AsyncMock) as mock_generate:
+        mock_generate.return_value = _make_reply_analysis()
+
+        response = await client.post(
+            f"/api/v1/tickets/{ticket['id']}/suggested-reply",
+            headers=auth_headers(agent),
+        )
+
+    assert response.status_code == 200, response.text
+    assert set(response.json().keys()) == PUBLIC_REPLY_FIELDS
+    mock_generate.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_suggested_reply_customer_403(client, user_factory, auth_headers):
+    """Customer cannot generate a suggested reply, even for their own ticket."""
+    from unittest.mock import patch, AsyncMock
+
+    customer = await user_factory(role="CUSTOMER")
+    ticket = await _create_ticket(client, auth_headers, customer)
+
+    with patch(GENERATE_STRUCTURED_PATH, new_callable=AsyncMock) as mock_generate:
+        response = await client.post(
+            f"/api/v1/tickets/{ticket['id']}/suggested-reply",
+            headers=auth_headers(customer),
+        )
+
+    assert response.status_code == 403, response.text
+    mock_generate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_suggested_reply_unassigned_agent_403(
+    client, user_factory, auth_headers, db_session
+):
+    """Agent not assigned to the ticket cannot generate a suggested reply."""
+    from unittest.mock import patch, AsyncMock
+
+    customer = await user_factory(role="CUSTOMER")
+    assigned_agent = await user_factory(role="AGENT")
+    unassigned_agent = await user_factory(role="AGENT")
+    ticket = await _create_ticket(client, auth_headers, customer)
+    await _assign_ticket(db_session, ticket["id"], assigned_agent)
+
+    with patch(GENERATE_STRUCTURED_PATH, new_callable=AsyncMock) as mock_generate:
+        response = await client.post(
+            f"/api/v1/tickets/{ticket['id']}/suggested-reply",
+            headers=auth_headers(unassigned_agent),
+        )
+
+    assert response.status_code == 403, response.text
+    mock_generate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_suggested_reply_missing_ticket_404(client, user_factory, auth_headers):
+    """A ticket that does not exist returns 404."""
+    from uuid import uuid4
+    from unittest.mock import patch, AsyncMock
+
+    admin = await user_factory(role="ADMIN")
+
+    with patch(GENERATE_STRUCTURED_PATH, new_callable=AsyncMock) as mock_generate:
+        response = await client.post(
+            f"/api/v1/tickets/{uuid4()}/suggested-reply",
+            headers=auth_headers(admin),
+        )
+
+    assert response.status_code == 404, response.text
+    mock_generate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_suggested_reply_excludes_internal_notes(
+    client, user_factory, auth_headers, db_session
+):
+    """Internal notes never reach the prompt; public messages do."""
+    from uuid import UUID
+    from unittest.mock import patch, AsyncMock
+    from app.models.message import TicketMessage
+
+    customer = await user_factory(role="CUSTOMER")
+    agent = await user_factory(role="AGENT")
+    ticket = await _create_ticket(client, auth_headers, customer)
+    await _assign_ticket(db_session, ticket["id"], agent)
+
+    ticket_id = UUID(ticket["id"])
+
+    db_session.add_all([
+        TicketMessage(
+            ticket_id=ticket_id,
+            sender_id=customer.id,
+            content="PUBLIC_CUSTOMER_MESSAGE please help",
+            is_internal=False,
+        ),
+        TicketMessage(
+            ticket_id=ticket_id,
+            sender_id=agent.id,
+            content="SECRET_INTERNAL_NOTE staff only",
+            is_internal=True,
+        ),
+    ])
+    await db_session.flush()
+
+    with patch(GENERATE_STRUCTURED_PATH, new_callable=AsyncMock) as mock_generate:
+        mock_generate.return_value = _make_reply_analysis()
+
+        response = await client.post(
+            f"/api/v1/tickets/{ticket['id']}/suggested-reply",
+            headers=auth_headers(agent),
+        )
+
+    assert response.status_code == 200, response.text
+    mock_generate.assert_called_once()
+
+    prompt = mock_generate.call_args.kwargs["prompt"]
+
+    assert "PUBLIC_CUSTOMER_MESSAGE" in prompt
+    assert "SECRET_INTERNAL_NOTE" not in prompt
+
+
+# ---------------------------------------------------------------------------
+# AI context tests (message limit and internal-note safety)
+# ---------------------------------------------------------------------------
+
+AI_MESSAGE_LIMIT_PATH = "app.services.ticket_ai_context_service.AI_MESSAGE_LIMIT"
+
+
+def _make_message(ticket_id, sender_id, content, is_internal, minutes):
+    """Build a message with a fixed timestamp so ordering is predictable."""
+    from datetime import datetime, timedelta, timezone
+    from app.models.message import TicketMessage
+
+    base_time = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    return TicketMessage(
+        ticket_id=ticket_id,
+        sender_id=sender_id,
+        content=content,
+        is_internal=is_internal,
+        created_at=base_time + timedelta(minutes=minutes),
+    )
+
+
+@pytest.mark.asyncio
+async def test_summary_uses_newest_messages_in_order(
+    client, user_factory, auth_headers, db_session
+):
+    """A long ticket sends the newest messages to the AI, oldest first."""
+    from uuid import UUID
+    from unittest.mock import patch, AsyncMock
+    from app.schemas.ai.summary import TicketSummary
+
+    customer = await user_factory(role="CUSTOMER")
+    admin = await user_factory(role="ADMIN")
+    ticket = await _create_ticket(client, auth_headers, customer)
+    ticket_id = UUID(ticket["id"])
+
+    db_session.add_all([
+        _make_message(ticket_id, customer.id, f"MSG_{number}", False, number)
+        for number in range(1, 6)
+    ])
+    await db_session.flush()
+
+    expected_summary = TicketSummary(
+        issue_summary="Duplicate charge.",
+        key_points=["Charged twice"],
+        troubleshooting_steps=[],
+        current_situation="Waiting for details.",
+        unresolved_questions=[],
+    )
+
+    with patch(AI_MESSAGE_LIMIT_PATH, 3), patch(
+        GENERATE_STRUCTURED_PATH, new_callable=AsyncMock
+    ) as mock_generate:
+        mock_generate.return_value = expected_summary
+
+        response = await client.post(
+            f"/api/v1/tickets/{ticket['id']}/summary",
+            headers=auth_headers(admin),
+        )
+
+    assert response.status_code == 200, response.text
+
+    prompt = mock_generate.call_args.kwargs["prompt"]
+
+    # The two oldest messages are dropped.
+    assert "MSG_1" not in prompt
+    assert "MSG_2" not in prompt
+
+    # The newest three are kept, in chronological order.
+    assert prompt.index("MSG_3") < prompt.index("MSG_4") < prompt.index("MSG_5")
+
+
+@pytest.mark.asyncio
+async def test_suggested_reply_internal_notes_do_not_use_message_limit(
+    client, user_factory, auth_headers, db_session
+):
+    """Newer internal notes do not push public messages out of the reply prompt."""
+    from uuid import UUID
+    from unittest.mock import patch, AsyncMock
+
+    customer = await user_factory(role="CUSTOMER")
+    agent = await user_factory(role="AGENT")
+    ticket = await _create_ticket(client, auth_headers, customer)
+    await _assign_ticket(db_session, ticket["id"], agent)
+    ticket_id = UUID(ticket["id"])
+
+    db_session.add_all([
+        _make_message(ticket_id, customer.id, "PUBLIC_A", False, 1),
+        _make_message(ticket_id, agent.id, "PUBLIC_B", False, 2),
+        _make_message(ticket_id, agent.id, "INTERNAL_X", True, 3),
+        _make_message(ticket_id, agent.id, "INTERNAL_Y", True, 4),
+    ])
+    await db_session.flush()
+
+    with patch(AI_MESSAGE_LIMIT_PATH, 2), patch(
+        GENERATE_STRUCTURED_PATH, new_callable=AsyncMock
+    ) as mock_generate:
+        mock_generate.return_value = _make_reply_analysis()
+
+        response = await client.post(
+            f"/api/v1/tickets/{ticket['id']}/suggested-reply",
+            headers=auth_headers(agent),
+        )
+
+    assert response.status_code == 200, response.text
+
+    prompt = mock_generate.call_args.kwargs["prompt"]
+
+    assert "PUBLIC_A" in prompt
+    assert "PUBLIC_B" in prompt
+    assert "INTERNAL_X" not in prompt
+    assert "INTERNAL_Y" not in prompt
+
+
+def test_reply_formatter_skips_internal_notes():
+    """The reply formatter drops internal notes even if one is passed in."""
+    from app.models.message import TicketMessage
+    from app.services.ticket_ai_context_service import ticket_ai_context_service
+
+    messages = [
+        TicketMessage(content="PUBLIC_TEXT", is_internal=False),
+        TicketMessage(content="SECRET_TEXT", is_internal=True),
+    ]
+
+    text = ticket_ai_context_service.format_reply_conversation(messages)
+
+    assert "PUBLIC_TEXT" in text
+    assert "SECRET_TEXT" not in text

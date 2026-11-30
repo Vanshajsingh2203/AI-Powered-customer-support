@@ -3,7 +3,6 @@ import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status, HTTPException, Query
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
@@ -13,9 +12,10 @@ from app.dependencies import get_current_user
 from app.schemas.ticket import TicketCreate, TicketUpdate, TicketResponse
 from app.schemas.ticket import TicketListResponse
 from app.schemas.ai.summary import TicketSummary
+from app.schemas.ai.sentiment import TicketSuggestedReply
 from app.services.ticket_service import TicketService
 from app.services.auto_assignment import auto_assign_ticket
-from app.services.message_service import message_service
+from app.services.ticket_ai_context_service import ticket_ai_context_service
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +166,38 @@ async def update_ticket(
         raise
 
 
+async def _get_ticket_for_ai_or_raise(
+    db: AsyncSession,
+    ticket_id: UUID,
+    current_user: User,
+    forbidden_detail: str,
+) -> Ticket:
+    """
+    Load a ticket for an AI feature, turning service results into HTTP errors.
+    """
+
+    try:
+        ticket = await ticket_ai_context_service.get_ticket_for_ai(
+            db,
+            ticket_id,
+            current_user,
+        )
+
+    except PermissionError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=forbidden_detail,
+        )
+
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found",
+        )
+
+    return ticket
+
+
 @router.post(
     "/{ticket_id}/summary",
     response_model=TicketSummary,
@@ -177,65 +209,22 @@ async def get_ticket_summary(
 ):
     from app.ai.services.ticket_ai_service import summarize_ticket
 
-    # Fetch the ticket directly so we can distinguish a missing ticket
-    # from an existing ticket that the current agent cannot access.
-    result = await db.execute(
-        select(Ticket).where(Ticket.id == ticket_id)
-    )
-
-    ticket = result.scalar_one_or_none()
-
-    if ticket is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Ticket not found",
-        )
-
-    # Only agents assigned to this ticket and administrators can
-    # generate its AI summary.
-    if current_user.role == "ADMIN":
-        pass
-
-    elif current_user.role == "AGENT":
-        if ticket.assigned_agent_id != current_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to view summary for this ticket",
-            )
-
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to view summary for this ticket",
-        )
-
-    # Retrieve public messages and internal notes.
-    # The message service already applies role-based visibility.
-    messages = await message_service.get_ticket_message(
+    # Only administrators and the assigned agent can generate a summary.
+    ticket = await _get_ticket_for_ai_or_raise(
         db,
         ticket_id,
         current_user,
-        limit=200,
-        offset=0
+        forbidden_detail="Not authorized to view summary for this ticket",
     )
 
-    conversation_parts = []
-
-    for msg in messages:
-        sender_name = msg.sender_name or "Unknown"
-        sender_role = msg.sender_role or "Unknown"
-
-        message_type = (
-        "Internal Note" if msg.is_internal else "Public Reply"
-        )
-        
-        content_line = (
-            f"{message_type} | {sender_name} ({sender_role}): {msg.content}"
-        )
-
-        conversation_parts.append(content_line)
-
-    conversation_text = "\n".join(conversation_parts)
+    # Staff-only summary: includes public replies and internal notes.
+    messages = await ticket_ai_context_service.get_summary_messages(
+        db,
+        ticket_id,
+    )
+    conversation_text = ticket_ai_context_service.format_summary_conversation(
+        messages
+    )
 
     try:
         summary = await summarize_ticket(
@@ -255,4 +244,53 @@ async def get_ticket_summary(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to generate ticket summary right now.",
+        )
+
+
+@router.post(
+    "/{ticket_id}/suggested-reply",
+    response_model=TicketSuggestedReply,
+)
+async def get_ticket_suggested_reply(
+    ticket_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.ai.services.ticket_ai_service import suggest_reply
+
+    # Only administrators and the assigned agent can generate a reply.
+    ticket = await _get_ticket_for_ai_or_raise(
+        db,
+        ticket_id,
+        current_user,
+        forbidden_detail="Not authorized to generate reply for this ticket",
+    )
+
+    # Customer-facing reply: public messages only, internal notes excluded.
+    messages = await ticket_ai_context_service.get_reply_messages(
+        db,
+        ticket_id,
+    )
+    conversation_text = ticket_ai_context_service.format_reply_conversation(
+        messages
+    )
+
+    try:
+        reply = await suggest_reply(
+            title=ticket.title,
+            description=ticket.description,
+            conversation_text=conversation_text,
+        )
+
+        return reply
+
+    except Exception:
+        logger.exception(
+            "AI ticket suggested reply failed for ticket_id=%s",
+            ticket_id,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to generate suggested reply right now.",
         )
