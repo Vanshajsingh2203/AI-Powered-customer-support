@@ -1,0 +1,9 @@
+.search {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+/* Hide the browser's own clear button; we draw our own. */
+.search input::-webkit-search-cancel-button {
+  appearance: none;
+}

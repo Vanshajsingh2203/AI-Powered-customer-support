@@ -1,0 +1,282 @@
+/* ---------- Customer ticket rows ---------- */
+
+.customerList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.customerList > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.customerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--duration-fast);
+}
+
+.customerRow:hover {
+  color: inherit;
+  text-decoration: none;
+  background: #fafafb;
+}
+
+.customerRow:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+
+.needsReply {
+  background: linear-gradient(90deg, #fffbeb 0%, transparent 55%);
+  box-shadow: inset 3px 0 0 var(--status-waiting);
+}
+
+.needsReply:hover {
+  background: linear-gradient(90deg, #fef3c7 0%, #fafafb 55%);
+}
+
+.customerRowMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.customerRowTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.needsReplyLabel {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning);
+}
+
+.customerRowTitle {
+  margin: 8px 0 4px;
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customerRowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.ref {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.customerRowAgent {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  width: 190px;
+  font-size: var(--font-size-sm);
+}
+
+.customerRowAgent > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.customerRowAgent strong {
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agentLabel {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.unassignedIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border-radius: 50%;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  transition: transform var(--duration-fast), color var(--duration-fast);
+}
+
+.customerRow:hover .chevron {
+  color: var(--color-text-secondary);
+  transform: translateX(2px);
+}
+
+@media (max-width: 767.98px) {
+  .customerRow {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .customerRowTitle {
+    white-space: normal;
+  }
+
+  .customerRowAgent {
+    order: 3;
+    width: 100%;
+  }
+
+  .chevron {
+    display: none;
+  }
+}
+
+/* ---------- Staff ticket table cells ---------- */
+
+.titleCell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 460px;
+}
+
+.titleLink {
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titleLink:hover {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.titleLink::after {
+  /* Large invisible hit area is handled by row click; keep link focusable. */
+  content: none;
+}
+
+.subline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--color-text-secondary);
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.person span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* Mobile card for staff ticket rows. */
+.mobileCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobileCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mobileCardTitle {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.mobileCardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Toolbars ---------- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.toolbar > * {
+  min-width: 0;
+}
+
+.filterSelect {
+  width: 168px;
+}
+
+.tabsRow {
+  padding: 0 var(--space-3);
+}
+
+.cardFooter {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 767.98px) {
+  .filterSelect {
+    flex: 1 1 140px;
+    width: auto;
+  }
+}

@@ -1,399 +1,171 @@
+import { Inbox, SearchX } from 'lucide-react';
 
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-
-import { useAuth } from '../context/AuthContext';
 import { getAssignedTickets } from '../api/agents';
+import { getCategories } from '../api/categories';
+import Button from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { EmptyState, ErrorState } from '../components/ui/EmptyState';
+import { Select } from '../components/ui/Field';
+import PageHeader from '../components/ui/PageHeader';
+import Pagination from '../components/ui/Pagination';
+import SearchInput from '../components/ui/SearchInput';
+import Tabs from '../components/ui/Tabs';
+import { useAuth } from '../context/AuthContext';
+import { PRIORITY_META, STATUS_META, TICKET_PRIORITIES, TICKET_STATUSES } from '../features/tickets/constants';
+import StaffTicketTable from '../features/tickets/StaffTicketTable';
+import { useStatusCounts } from '../features/tickets/useStatusCounts';
+import listStyles from '../features/tickets/TicketLists.module.css';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useQueryParams } from '../hooks/useQueryParams';
+import { useResource } from '../hooks/useResource';
+import PageContainer from '../layouts/PageContainer';
+import { getErrorMessage } from '../lib/errors';
+import { getFirstName } from '../lib/format';
 
+const PAGE_SIZE = 15;
+const DEFAULT_FILTERS = { status: '', priority: '', category: '', search: '', sort: 'desc', page: 1 };
+
+// Agent inbox: tickets assigned to the signed-in agent.
 function AgentDashboard() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  useDocumentTitle('Inbox');
+  const { user } = useAuth();
+  const [filters, setFilters] = useQueryParams(DEFAULT_FILTERS);
 
-  const [tickets, setTickets] = useState([]);
-  const [total, setTotal] = useState(0);
-
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-
-  const [status, setStatus] = useState('');
-  const [priority, setPriority] = useState('');
-
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  // Fetch tickets whenever filters or pagination change.
-  useEffect(() => {
-    const fetchTickets = async () => {
-      setLoading(true);
-      setError('');
-
-      try {
-        const data = await getAssignedTickets({
-          page,
-          limit: 10,
-          status: status || undefined,
-          priority: priority || undefined,
-          search: search || undefined,
-          sort_order: 'desc',
-        });
-
-        setTickets(data.items);
-        setTotal(data.total);
-        setTotalPages(data.total_pages);
-      } catch (err) {
-        console.error('Failed to fetch assigned tickets:', err);
-
-        const message = err.response?.data?.detail;
-
-        setError(
-          typeof message === 'string'
-            ? message
-            : 'Unable to load assigned tickets. Please try again.'
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTickets();
-  }, [page, status, priority, search]);
-
-  // Search tickets.
-  const handleSearch = (event) => {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
+  const params = {
+    priority: filters.priority || undefined,
+    category_id: filters.category || undefined,
+    search: filters.search || undefined,
   };
 
-  // Logout.
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
-  };
+  const { data, loading, error, reload } = useResource(
+    () =>
+      getAssignedTickets({
+        ...params,
+        status: filters.status || undefined,
+        page: filters.page,
+        limit: PAGE_SIZE,
+        sort_order: filters.sort,
+      }),
+    JSON.stringify(filters)
+  );
 
-  // Format dates.
-  const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
+  // Tab counts follow the other filters (priority, category, search).
+  const { counts } = useStatusCounts(getAssignedTickets, { params, key: 'agent-inbox' });
+  const categories = useResource(getCategories, 'categories');
 
-  // Status badge styling.
-  const getStatusClass = (ticketStatus) => {
-    const classes = {
-      OPEN: 'bg-primary-subtle text-primary',
-      IN_PROGRESS: 'bg-warning-subtle text-warning-emphasis',
-      WAITING_ON_CUSTOMER: 'bg-info-subtle text-info-emphasis',
-      RESOLVED: 'bg-success-subtle text-success-emphasis',
-      CLOSED: 'bg-secondary-subtle text-secondary-emphasis',
-    };
+  const activeCount = (counts.OPEN || 0) + (counts.IN_PROGRESS || 0);
+  const isFiltered = Boolean(filters.status || filters.priority || filters.category || filters.search);
 
-    return classes[ticketStatus] || 'bg-secondary-subtle text-secondary';
-  };
-
-  // Priority badge styling.
-  const getPriorityClass = (ticketPriority) => {
-    const classes = {
-      LOW: 'bg-success-subtle text-success-emphasis',
-      MEDIUM: 'bg-info-subtle text-info-emphasis',
-      HIGH: 'bg-warning-subtle text-warning-emphasis',
-      URGENT: 'bg-danger-subtle text-danger-emphasis',
-    };
-
-    return classes[ticketPriority] || 'bg-secondary-subtle text-secondary';
-  };
+  const tabs = [
+    { value: '', label: 'All', count: counts.ALL },
+    ...TICKET_STATUSES.map((status) => ({
+      value: status,
+      label: STATUS_META[status].shortLabel || STATUS_META[status].label,
+      count: counts[status],
+    })),
+  ];
 
   return (
-    <div className="min-vh-100 bg-light">
+    <PageContainer width="wide">
+      <PageHeader
+        title="Inbox"
+        description={
+          counts.ALL === undefined
+            ? `Welcome back, ${getFirstName(user?.full_name)}.`
+            : activeCount > 0
+              ? `Welcome back, ${getFirstName(user?.full_name)}. ${activeCount} ticket${activeCount === 1 ? ' needs' : 's need'} your attention.`
+              : `Welcome back, ${getFirstName(user?.full_name)}. You’re all caught up.`
+        }
+      />
 
-      {/* Navigation */}
-      <nav className="navbar navbar-expand-lg bg-white shadow-sm">
-        <div className="container">
+      <Card>
+        <div className={listStyles.tabsRow}>
+          <Tabs items={tabs} value={filters.status} onChange={(status) => setFilters({ status })} label="Filter by status" />
+        </div>
 
-          <Link
-            to="/"
-            className="navbar-brand fw-bold text-primary fs-4"
+        <div className={listStyles.toolbar}>
+          <SearchInput
+            value={filters.search}
+            onSearch={(search) => setFilters({ search })}
+            placeholder="Search title or description"
+            label="Search assigned tickets"
+          />
+          <Select
+            size="sm"
+            className={listStyles.filterSelect}
+            value={filters.priority}
+            onChange={(event) => setFilters({ priority: event.target.value })}
+            aria-label="Filter by priority"
           >
-            SupportDesk
-          </Link>
-
-          <div className="d-flex align-items-center gap-3">
-            <span className="text-muted d-none d-md-inline">
-              {user?.full_name}
-            </span>
-
-            <span className="badge bg-success-subtle text-success p-2">
-              Support Agent
-            </span>
-
-            <button
-              className="btn btn-outline-danger btn-sm"
-              onClick={handleLogout}
-            >
-              Logout
-            </button>
-          </div>
-
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <div className="container py-5">
-
-        {/* Dashboard Heading */}
-        <div className="mb-4">
-          <h2 className="fw-bold mb-1">
-            Agent Dashboard
-          </h2>
-
-          <p className="text-muted mb-0">
-            Manage your assigned support tickets and assist customers.
-          </p>
+            <option value="">All priorities</option>
+            {TICKET_PRIORITIES.map((priority) => (
+              <option key={priority} value={priority}>{PRIORITY_META[priority].label}</option>
+            ))}
+          </Select>
+          <Select
+            size="sm"
+            className={listStyles.filterSelect}
+            value={filters.category}
+            onChange={(event) => setFilters({ category: event.target.value })}
+            aria-label="Filter by category"
+            disabled={categories.loading}
+          >
+            <option value="">All categories</option>
+            {(categories.data || []).map((category) => (
+              <option key={category.id} value={category.id}>{category.name}</option>
+            ))}
+          </Select>
+          <Select
+            size="sm"
+            className={listStyles.filterSelect}
+            value={filters.sort}
+            onChange={(event) => setFilters({ sort: event.target.value })}
+            aria-label="Sort order"
+          >
+            <option value="desc">Newest first</option>
+            <option value="asc">Oldest first</option>
+          </Select>
         </div>
 
-        {/* Total Tickets */}
-        <div className="row mb-4">
-          <div className="col-md-4 col-lg-3">
-            <div className="card border-0 shadow-sm">
-              <div className="card-body p-4">
-                <p className="text-muted mb-2">
-                  Assigned Tickets
-                </p>
-
-                <h2 className="fw-bold mb-0">
-                  {loading ? '...' : total}
-                </h2>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Assigned Tickets */}
-        <div className="card border-0 shadow-sm">
-          <div className="card-body p-4">
-
-            <div className="mb-4">
-              <h4 className="fw-bold mb-1">
-                My Assigned Tickets
-              </h4>
-
-              <p className="text-muted mb-0 small">
-                View and manage tickets assigned to you.
-              </p>
-            </div>
-
-            {/* Search and Filters */}
-            <form
-              onSubmit={handleSearch}
-              className="row g-3 mb-4"
-            >
-              <div className="col-md-5">
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Search tickets..."
-                  value={searchInput}
-                  onChange={(event) =>
-                    setSearchInput(event.target.value)
-                  }
+        {error ? (
+          <ErrorState message={getErrorMessage(error, 'Unable to load assigned tickets.')} onRetry={reload} />
+        ) : (
+          <StaffTicketTable
+            role="AGENT"
+            tickets={data?.items || []}
+            loading={loading}
+            empty={
+              isFiltered ? (
+                <EmptyState
+                  icon={SearchX}
+                  title="No tickets match these filters"
+                  description="Try a different status, priority or search term."
+                  action={<Button onClick={() => setFilters({ status: '', priority: '', category: '', search: '' })}>Clear filters</Button>}
                 />
-              </div>
+              ) : (
+                <EmptyState
+                  icon={Inbox}
+                  title="Your inbox is empty"
+                  description="Tickets assigned to you will appear here, either automatically or by an admin."
+                />
+              )
+            }
+          />
+        )}
 
-              <div className="col-md-3">
-                <select
-                  className="form-select"
-                  value={status}
-                  onChange={(event) => {
-                    setStatus(event.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All Statuses</option>
-                  <option value="OPEN">Open</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="WAITING_ON_CUSTOMER">
-                    Waiting on Customer
-                  </option>
-                  <option value="RESOLVED">Resolved</option>
-                  <option value="CLOSED">Closed</option>
-                </select>
-              </div>
-
-              <div className="col-md-2">
-                <select
-                  className="form-select"
-                  value={priority}
-                  onChange={(event) => {
-                    setPriority(event.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All Priorities</option>
-                  <option value="LOW">Low</option>
-                  <option value="MEDIUM">Medium</option>
-                  <option value="HIGH">High</option>
-                  <option value="URGENT">Urgent</option>
-                </select>
-              </div>
-
-              <div className="col-md-2">
-                <button
-                  type="submit"
-                  className="btn btn-primary w-100"
-                >
-                  Search
-                </button>
-              </div>
-            </form>
-
-            {/* Error */}
-            {error && (
-              <div className="alert alert-danger">
-                {error}
-              </div>
-            )}
-
-            {/* Loading */}
-            {loading && (
-              <div className="text-center py-5">
-                <div
-                  className="spinner-border text-primary"
-                  role="status"
-                >
-                  <span className="visually-hidden">
-                    Loading...
-                  </span>
-                </div>
-
-                <p className="text-muted mt-3">
-                  Loading assigned tickets...
-                </p>
-              </div>
-            )}
-
-            {/* Empty State */}
-            {!loading && !error && tickets.length === 0 && (
-              <div className="text-center py-5">
-                <h5 className="fw-bold">
-                  No assigned tickets
-                </h5>
-
-                <p className="text-muted mb-0">
-                  There are currently no tickets assigned to you.
-                </p>
-              </div>
-            )}
-
-            {/* Ticket Table */}
-            {!loading && !error && tickets.length > 0 && (
-              <>
-                <div className="table-responsive">
-                  <table className="table align-middle">
-
-                    <thead className="table-light">
-                      <tr>
-                        <th>Ticket</th>
-                        <th>Category</th>
-                        <th>Status</th>
-                        <th>Priority</th>
-                        <th>Created</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {tickets.map((ticket) => (
-                        <tr key={ticket.id}>
-
-                          <td>
-                            <Link
-                              to={`/agent/tickets/${ticket.id}`}
-                              className="fw-semibold text-decoration-none"
-                            >
-                              {ticket.title}
-                            </Link>
-
-                            <div
-                              className="text-muted small"
-                              style={{ maxWidth: '280px' }}
-                            >
-                              {ticket.description.length > 65
-                                ? `${ticket.description.substring(0, 65)}...`
-                                : ticket.description}
-                            </div>
-                          </td>
-
-                          <td>
-                            {ticket.category_name || 'Uncategorized'}
-                          </td>
-
-                          <td>
-                            <span
-                              className={`badge ${getStatusClass(ticket.status)}`}
-                            >
-                              {ticket.status.replaceAll('_', ' ')}
-                            </span>
-                          </td>
-
-                          <td>
-                            <span
-                              className={`badge ${getPriorityClass(ticket.priority)}`}
-                            >
-                              {ticket.priority}
-                            </span>
-                          </td>
-
-                          <td>
-                            {formatDate(ticket.created_at)}
-                          </td>
-
-                        </tr>
-                      ))}
-                    </tbody>
-
-                  </table>
-                </div>
-
-                {/* Pagination */}
-                <div className="d-flex flex-column flex-md-row justify-content-between align-items-center mt-4 gap-3">
-
-                  <p className="text-muted mb-0 small">
-                    Showing {tickets.length} of {total} tickets
-                    (Page {page} of {totalPages})
-                  </p>
-
-                  <div className="d-flex gap-2">
-
-                    <button
-                      className="btn btn-outline-primary btn-sm"
-                      disabled={page <= 1 || loading}
-                      onClick={() => setPage((current) => current - 1)}
-                    >
-                      Previous
-                    </button>
-
-                    <button
-                      className="btn btn-outline-primary btn-sm"
-                      disabled={page >= totalPages || loading}
-                      onClick={() => setPage((current) => current + 1)}
-                    >
-                      Next
-                    </button>
-
-                  </div>
-                </div>
-              </>
-            )}
-
+        {!loading && !error && data?.total > 0 && (
+          <div className={listStyles.cardFooter}>
+            <Pagination
+              page={data.page}
+              totalPages={data.total_pages}
+              total={data.total}
+              pageSize={PAGE_SIZE}
+              onChange={(page) => setFilters({ page })}
+            />
           </div>
-        </div>
-
-      </div>
-    </div>
+        )}
+      </Card>
+    </PageContainer>
   );
 }
 

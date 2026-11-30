@@ -1,0 +1,416 @@
+/*
+ * Component styles
+ *
+ * Part 1 aligns existing Bootstrap components with the design tokens by
+ * setting Bootstrap's own component variables. No markup changes needed,
+ * and no Bootstrap behaviour is changed.
+ *
+ * Part 2 defines new, opt-in "ui-" classes that the redesigned layouts and
+ * components will use in later steps. Nothing uses them yet, so they have
+ * no effect on the current pages.
+ */
+
+/* =========================================================================
+ * Part 1 – Bootstrap component alignment
+ * ========================================================================= */
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  --bs-btn-font-size: var(--font-size-base);
+  --bs-btn-font-weight: var(--font-weight-medium);
+  --bs-btn-line-height: 1.43;
+  --bs-btn-padding-y: 0.4375rem;
+  --bs-btn-padding-x: 0.875rem;
+  --bs-btn-border-radius: var(--radius-control);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard);
+}
+
+/* Bootstrap defines size variants after .btn, so restate them here. */
+.btn-sm {
+  --bs-btn-font-size: var(--font-size-sm);
+  --bs-btn-padding-y: 0.3125rem;
+  --bs-btn-padding-x: 0.625rem;
+  --bs-btn-border-radius: var(--radius-control);
+}
+
+.btn-lg {
+  --bs-btn-font-size: var(--font-size-md);
+  --bs-btn-padding-y: 0.625rem;
+  --bs-btn-padding-x: 1.125rem;
+  --bs-btn-border-radius: var(--radius-control);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--color-accent);
+  --bs-btn-border-color: var(--color-accent);
+  --bs-btn-hover-bg: var(--color-accent-hover);
+  --bs-btn-hover-border-color: var(--color-accent-hover);
+  --bs-btn-active-bg: var(--color-accent-text);
+  --bs-btn-active-border-color: var(--color-accent-text);
+  --bs-btn-disabled-bg: var(--color-accent);
+  --bs-btn-disabled-border-color: var(--color-accent);
+  --bs-btn-focus-shadow-rgb: var(--color-accent-rgb);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--color-accent);
+  --bs-btn-border-color: var(--color-accent-border);
+  --bs-btn-hover-color: var(--color-accent-hover);
+  --bs-btn-hover-bg: var(--color-accent-subtle);
+  --bs-btn-hover-border-color: var(--color-accent);
+  --bs-btn-active-color: var(--color-accent-text);
+  --bs-btn-active-bg: var(--color-accent-subtle);
+  --bs-btn-active-border-color: var(--color-accent);
+  --bs-btn-disabled-color: var(--color-accent);
+  --bs-btn-disabled-border-color: var(--color-accent-border);
+  --bs-btn-focus-shadow-rgb: var(--color-accent-rgb);
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  --bs-card-border-color: var(--color-border);
+  --bs-card-border-radius: var(--radius-card);
+  --bs-card-inner-border-radius: calc(var(--radius-card) - 1px);
+  --bs-card-cap-bg: var(--color-surface);
+  --bs-card-cap-padding-y: var(--space-3);
+}
+
+/* ---------- Badges ---------- */
+
+.badge {
+  --bs-badge-font-size: var(--font-size-xs);
+  --bs-badge-font-weight: var(--font-weight-medium);
+  --bs-badge-padding-y: 0.25em;
+  --bs-badge-padding-x: 0.55em;
+  --bs-badge-border-radius: var(--radius-control);
+}
+
+/* ---------- Tables ---------- */
+
+.table {
+  --bs-table-color: var(--color-text);
+  --bs-table-border-color: var(--color-border);
+  --bs-table-hover-bg: var(--color-surface-subtle);
+}
+
+.table-light {
+  --bs-table-color: var(--color-text-secondary);
+  --bs-table-bg: var(--color-surface-subtle);
+  --bs-table-border-color: var(--color-border);
+}
+
+.table > thead th {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- Alerts ---------- */
+
+.alert {
+  --bs-alert-border-radius: var(--radius-card);
+  font-size: var(--font-size-base);
+}
+
+/* =========================================================================
+ * Part 2 – Opt-in foundation classes (used from Step 2 onwards)
+ * ========================================================================= */
+
+/* ---------- Page container ---------- */
+
+.ui-page {
+  width: 100%;
+  max-width: var(--container-max-width);
+  margin-inline: auto;
+  padding: var(--space-6) var(--page-gutter);
+}
+
+.ui-page--wide {
+  max-width: none;
+}
+
+/* ---------- Page header ---------- */
+
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.ui-page-header__title {
+  margin: 0;
+  font-size: var(--heading-3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.ui-page-header__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.ui-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---------- Card ---------- */
+
+.ui-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.ui-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ui-card__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-card__body {
+  padding: var(--space-5);
+}
+
+.ui-card__footer {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---------- Extra button variants ---------- */
+
+/* Neutral secondary button: white with a border. */
+.btn-neutral {
+  --bs-btn-color: var(--color-text);
+  --bs-btn-bg: var(--color-surface);
+  --bs-btn-border-color: var(--color-border-strong);
+  --bs-btn-hover-color: var(--color-text);
+  --bs-btn-hover-bg: var(--color-surface-subtle);
+  --bs-btn-hover-border-color: var(--color-border-strong);
+  --bs-btn-active-color: var(--color-text);
+  --bs-btn-active-bg: var(--color-border);
+  --bs-btn-active-border-color: var(--color-border-strong);
+  --bs-btn-disabled-color: var(--color-text-muted);
+  --bs-btn-disabled-bg: var(--color-surface);
+  --bs-btn-disabled-border-color: var(--color-border);
+  --bs-btn-focus-shadow-rgb: var(--color-accent-rgb);
+}
+
+/* Ghost button: no border, for toolbars and low-emphasis actions. */
+.btn-ghost {
+  --bs-btn-color: var(--color-text-secondary);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: var(--color-text);
+  --bs-btn-hover-bg: var(--color-surface-subtle);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: var(--color-text);
+  --bs-btn-active-bg: var(--color-border);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-color: var(--color-text-muted);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-focus-shadow-rgb: var(--color-accent-rgb);
+}
+
+/* Lays out an icon next to button text. */
+.ui-btn-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Square icon-only button. Always pair with an aria-label. */
+.btn-icon {
+  --bs-btn-padding-x: 0;
+  --bs-btn-padding-y: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.btn-icon.btn-sm {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+/* ---------- Form field spacing ---------- */
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.ui-field:last-child {
+  margin-bottom: 0;
+}
+
+.ui-field .form-label,
+.ui-field .form-text {
+  margin: 0;
+}
+
+.ui-field__error {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+}
+
+/* ---------- Badges ---------- */
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+/* Small coloured dot; takes the badge's text colour by default. */
+.ui-badge__dot {
+  flex-shrink: 0;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.ui-badge--accent {
+  color: var(--color-accent-text);
+  background-color: var(--color-accent-subtle);
+  border-color: var(--color-accent-border);
+}
+
+.ui-badge--success {
+  color: var(--color-success);
+  background-color: var(--color-success-subtle);
+  border-color: var(--color-success-border);
+}
+
+.ui-badge--warning {
+  color: var(--color-warning);
+  background-color: var(--color-warning-subtle);
+  border-color: var(--color-warning-border);
+}
+
+.ui-badge--danger {
+  color: var(--color-danger);
+  background-color: var(--color-danger-subtle);
+  border-color: var(--color-danger-border);
+}
+
+.ui-badge--info {
+  color: var(--color-info);
+  background-color: var(--color-info-subtle);
+  border-color: var(--color-info-border);
+}
+
+/* ---------- Loading state ---------- */
+
+.ui-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-6);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Placeholder block shown while content loads. */
+.ui-skeleton {
+  display: block;
+  min-height: 0.875rem;
+  background-color: var(--color-surface-subtle);
+  border-radius: var(--radius-control);
+  animation: ui-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ui-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+  }
+}
+
+/* ---------- Empty state ---------- */
+
+.ui-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.ui-empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface-subtle);
+  border-radius: var(--radius-pill);
+}
+
+.ui-empty-state__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.ui-empty-state__text {
+  max-width: 40ch;
+  margin: 0;
+}
+
+.ui-empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}

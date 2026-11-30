@@ -1,0 +1,126 @@
+.region {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  color: #fafafa;
+  pointer-events: auto;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  animation: toast-in var(--duration-slow) var(--easing-out);
+}
+
+.leaving {
+  animation: toast-out 180ms var(--easing-standard) forwards;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.success .icon {
+  color: #4ade80;
+}
+
+.error .icon {
+  color: #f87171;
+}
+
+.info .icon {
+  color: #93c5fd;
+}
+
+.ai .icon {
+  color: #c4b5fd;
+}
+
+.internal .icon {
+  color: #fbbf24;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-snug);
+}
+
+.description {
+  margin: 2px 0 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-snug);
+  color: #a1a1aa;
+}
+
+.close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #a1a1aa;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: #fafafa;
+  background: #27272a;
+}
+
+.close:focus-visible {
+  outline: 2px solid #a5b4fc;
+}
+
+@media (max-width: 575.98px) {
+  .region {
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 16px;
+    align-items: stretch;
+    width: auto;
+  }
+}

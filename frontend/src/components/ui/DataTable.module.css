@@ -1,0 +1,131 @@
+.wrapper {
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-sm);
+}
+
+.table th {
+  position: sticky;
+  /* Stick just below the app's sticky top bar (set by each layout). */
+  top: var(--sticky-offset, 0px);
+  z-index: 1;
+  height: 36px;
+  padding: 0 var(--space-4);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  background: #fafafb;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table th:first-child {
+  padding-left: var(--space-5);
+}
+
+.table td {
+  height: 56px;
+  padding: var(--space-2) var(--space-4);
+  vertical-align: middle;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color var(--duration-fast) var(--easing-standard);
+}
+
+.table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-5);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.table tbody tr.clickable:hover td {
+  background: #fafafb;
+}
+
+.highlighted td {
+  background: #fffdf5;
+}
+
+.table tbody tr.highlighted:hover td {
+  background: #fffaeb;
+}
+
+.skeletonRow td {
+  height: 56px;
+}
+
+/* Hide less important columns on narrower screens. */
+@media (max-width: 1199.98px) {
+  .hide-xl {
+    display: none;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .hide-lg {
+    display: none;
+  }
+}
+
+/* ---------- Mobile card list ---------- */
+
+.cards {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color var(--duration-fast);
+}
+
+.card:last-child {
+  border-bottom: 0;
+}
+
+.card.clickable:active {
+  background: var(--color-surface-subtle);
+}
+
+.card.highlighted {
+  background: #fffdf5;
+}
+
+@media (max-width: 767.98px) {
+  .hideOnMobile {
+    display: none;
+  }
+
+  .cards {
+    display: block;
+  }
+}
+
+/* A flexible column: fills the leftover width and lets its content shrink
+   (max-width: 0 is the standard trick that makes ellipsis work in tables). */
+.table .truncate {
+  width: 100%;
+  max-width: 0;
+}

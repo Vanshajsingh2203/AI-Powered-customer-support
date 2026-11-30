@@ -1,5 +1,6 @@
 
 import { Navigate, useLocation } from 'react-router-dom';
+import PageLoader from '../components/ui/PageLoader';
 import { useAuth } from '../context/AuthContext';
 
 function ProtectedRoute({ allowedRoles, children }) {
@@ -8,16 +9,7 @@ function ProtectedRoute({ allowedRoles, children }) {
 
   // Wait until the authentication session is restored.
   if (loading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center min-vh-100">
-        <div className="text-center">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-          <p className="mt-3 text-muted">Checking your session...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader fullScreen label="Checking your session…" />;
   }
 
   // Redirect logged-out users to the login page.

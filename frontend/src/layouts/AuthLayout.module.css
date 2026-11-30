@@ -1,0 +1,215 @@
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--color-surface);
+}
+
+.formSide {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-6) var(--space-8);
+}
+
+.formMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) 0;
+}
+
+.formInner {
+  width: 100%;
+  max-width: 400px;
+  animation: ui-rise-in var(--duration-slow) var(--easing-out) both;
+}
+
+.formFoot {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.brandSide {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: var(--space-10);
+  color: #e0e7ff;
+  background:
+    radial-gradient(700px 400px at 80% 0%, rgba(129, 140, 248, 0.35), transparent 70%),
+    radial-gradient(600px 400px at 0% 100%, rgba(124, 58, 237, 0.25), transparent 70%),
+    #1e1b4b;
+}
+
+.brandSide::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at 50% 40%, black, transparent 75%);
+}
+
+.brandInner {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+
+.brandBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: #c7d2fe;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-pill);
+}
+
+.brandTitle {
+  margin: var(--space-4) 0 var(--space-6);
+  font-size: 30px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: #e0e7ff;
+}
+
+.points li > span {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #a5b4fc;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+}
+
+/* Decorative product preview (not real data). */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  transform: rotate(-1.5deg);
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.previewDot {
+  width: 22px;
+  height: 22px;
+  background: var(--color-accent-subtle);
+  border-radius: 50%;
+}
+
+.previewChip {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-accent-text);
+  background: var(--color-accent-subtle);
+  border-radius: var(--radius-pill);
+}
+
+.previewLine {
+  display: block;
+  height: 7px;
+  background: #e4e4e7;
+  border-radius: 4px;
+}
+
+.previewBubble {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 75%;
+  padding: 10px 12px;
+  background: var(--color-surface-subtle);
+  border-radius: 12px 12px 12px 4px;
+}
+
+.previewReply {
+  align-self: flex-end;
+  background: var(--color-accent-subtle);
+  border-radius: 12px 12px 4px 12px;
+}
+
+.previewReply .previewLine {
+  background: #c7d2fe;
+}
+
+.previewNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  color: var(--color-internal);
+  background: var(--color-internal-subtle);
+  border: 1px solid var(--color-internal-border);
+  border-radius: 8px;
+  box-shadow: inset 3px 0 0 var(--color-internal-edge);
+}
+
+.previewNote .previewLine {
+  background: #fcd34d;
+}
+
+@media (max-width: 991.98px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brandSide {
+    display: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .formSide {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+.formTop {
+  display: flex;
+  align-items: center;
+}

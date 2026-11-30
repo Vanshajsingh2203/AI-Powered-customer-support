@@ -1,0 +1,211 @@
+/* Spinner, skeletons, empty / error / loading states and inline alerts. */
+
+.spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.85;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.6s;
+  }
+}
+
+/* ---------- Skeleton ---------- */
+
+.skeleton {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-subtle) 0%,
+    #e9e9ec 40%,
+    var(--color-surface-subtle) 80%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--radius-control);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.skeletonCircle {
+  border-radius: 50%;
+}
+
+.skeletonStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+  animation: ui-fade-in var(--duration-slow) var(--easing-out) both;
+}
+
+.compact {
+  padding: var(--space-8) var(--space-4);
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-4);
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-xs), 0 0 0 6px var(--color-surface-subtle);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.emptyText {
+  max-width: 44ch;
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.errorIcon {
+  color: var(--color-danger);
+  background: var(--color-danger-subtle);
+  border-color: var(--color-danger-border);
+  box-shadow: 0 0 0 6px #fff5f5;
+}
+
+/* ---------- Inline alert ---------- */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-snug);
+  border: 1px solid;
+  border-radius: var(--radius-card);
+}
+
+.alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.alertBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.alertTitle {
+  margin: 0 0 2px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.alertText {
+  margin: 0;
+}
+
+.alertAction {
+  flex-shrink: 0;
+  margin: -4px -6px -4px 0;
+}
+
+.alert-info {
+  color: #075985;
+  background: var(--color-info-subtle);
+  border-color: var(--color-info-border);
+}
+
+.alert-success {
+  color: #166534;
+  background: var(--color-success-subtle);
+  border-color: var(--color-success-border);
+}
+
+.alert-warning {
+  color: #92400e;
+  background: var(--color-warning-subtle);
+  border-color: var(--color-warning-border);
+}
+
+.alert-danger {
+  color: #991b1b;
+  background: var(--color-danger-subtle);
+  border-color: var(--color-danger-border);
+}
+
+.alert-neutral {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border);
+}
+
+/* ---------- Full-page loader ---------- */
+
+.pageLoader {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  color: var(--color-text-secondary);
+}
+
+.pageLoaderFull {
+  min-height: 100vh;
+}
+
+.pageLoaderInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.pageLoaderMark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #fff;
+  background: var(--color-accent);
+  border-radius: 10px;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.94); opacity: 0.75; }
+}

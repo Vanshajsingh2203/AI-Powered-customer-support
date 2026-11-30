@@ -1,0 +1,265 @@
+.button {
+  --btn-bg: var(--color-surface);
+  --btn-color: var(--color-text);
+  --btn-border: var(--color-border-strong);
+  --btn-bg-hover: var(--color-surface-subtle);
+  --btn-color-hover: var(--btn-color);
+  --btn-border-hover: var(--btn-border);
+  --btn-bg-active: var(--color-border);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--btn-color);
+  text-decoration: none;
+  background-color: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard),
+    color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+.button:hover:not(:disabled) {
+  color: var(--btn-color-hover);
+  text-decoration: none;
+  background-color: var(--btn-bg-hover);
+  border-color: var(--btn-border-hover);
+}
+
+.button:active:not(:disabled) {
+  background-color: var(--btn-bg-active);
+  transform: translateY(0.5px) scale(0.99);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.loading:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.icon,
+.spinner {
+  flex-shrink: 0;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Variants ---------- */
+
+.primary {
+  --btn-bg: var(--color-accent);
+  --btn-color: #ffffff;
+  --btn-border: var(--color-accent);
+  --btn-bg-hover: var(--color-accent-hover);
+  --btn-border-hover: var(--color-accent-hover);
+  --btn-bg-active: var(--color-accent-text);
+  box-shadow: 0 1px 2px rgba(var(--color-accent-rgb), 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.secondary {
+  box-shadow: var(--shadow-xs);
+}
+
+.ghost {
+  --btn-bg: transparent;
+  --btn-color: var(--color-text-secondary);
+  --btn-border: transparent;
+  --btn-bg-hover: var(--color-surface-subtle);
+  --btn-color-hover: var(--color-text);
+}
+
+.danger {
+  --btn-bg: var(--color-danger);
+  --btn-color: #ffffff;
+  --btn-border: var(--color-danger);
+  --btn-bg-hover: #991b1b;
+  --btn-border-hover: #991b1b;
+  --btn-bg-active: #7f1d1d;
+}
+
+.dangerGhost {
+  --btn-bg: transparent;
+  --btn-color: var(--color-danger);
+  --btn-border: transparent;
+  --btn-bg-hover: var(--color-danger-subtle);
+}
+
+.ai {
+  --btn-bg: var(--color-ai-subtle);
+  --btn-color: var(--color-ai-text);
+  --btn-border: var(--color-ai-border);
+  --btn-bg-hover: #ede9fe;
+  --btn-border-hover: #c4b5fd;
+  --btn-bg-active: #ddd6fe;
+}
+
+.aiSolid {
+  --btn-bg: var(--color-ai);
+  --btn-color: #ffffff;
+  --btn-border: var(--color-ai);
+  --btn-bg-hover: var(--color-ai-hover);
+  --btn-border-hover: var(--color-ai-hover);
+  --btn-bg-active: var(--color-ai-text);
+}
+
+.internal {
+  --btn-bg: var(--color-internal-edge);
+  --btn-color: #451a03;
+  --btn-border: #d97706;
+  --btn-bg-hover: #d97706;
+  --btn-border-hover: #b45309;
+  --btn-color-hover: #ffffff;
+  --btn-bg-active: #b45309;
+}
+
+/* Dark surfaces such as the staff sidebar. */
+.inverse {
+  --btn-bg: transparent;
+  --btn-color: var(--sidebar-text);
+  --btn-border: transparent;
+  --btn-bg-hover: var(--sidebar-bg-hover);
+  --btn-color-hover: var(--sidebar-text-strong);
+  --btn-bg-active: var(--sidebar-bg-active);
+}
+
+/* ---------- Sizes ---------- */
+
+.sm {
+  height: 30px;
+  padding: 0 var(--space-3);
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.lg {
+  height: 44px;
+  padding: 0 var(--space-5);
+  font-size: var(--font-size-md);
+}
+
+.iconOnly {
+  width: 36px;
+  padding: 0;
+}
+
+.iconOnly.sm {
+  width: 30px;
+}
+
+.iconOnly.lg {
+  width: 44px;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* Comfortable touch targets on touch screens. */
+@media (pointer: coarse) {
+  .button {
+    min-height: 40px;
+  }
+
+  .iconOnly {
+    min-width: 40px;
+  }
+}
+
+/* ---------- Tooltip for icon-only buttons ---------- */
+
+.tooltip {
+  position: absolute;
+  left: 50%;
+  z-index: var(--z-dropdown);
+  /* display: none (not just opacity 0) so a hidden tooltip takes no layout
+     space and can't create a horizontal scrollbar near the screen edge. */
+  display: none;
+  padding: 4px 8px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  color: #fafafa;
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: #18181b;
+  border-radius: 6px;
+  transform: translateX(-50%);
+}
+
+.tooltip-bottom {
+  top: calc(100% + 6px);
+}
+
+.tooltip-top {
+  bottom: calc(100% + 6px);
+}
+
+/* Right-aligned below the button, for buttons at the right edge of the screen. */
+.tooltip-bottom-end {
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.tooltip-right {
+  top: 50%;
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
+}
+
+/* Show after a short delay, fading in (the delay avoids flicker on pass-over). */
+.button:hover .tooltip,
+.button:focus-visible .tooltip {
+  display: block;
+  animation: button-tooltip-in var(--duration-fast) var(--easing-standard) 350ms both;
+}
+
+/* No tooltip while the button's own menu or popover is open (it would sit behind it). */
+.button[aria-expanded='true'] .tooltip {
+  display: none;
+}
+
+@keyframes button-tooltip-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .button:hover .tooltip,
+  .button:focus-visible .tooltip {
+    display: none;
+  }
+}

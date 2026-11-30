@@ -1,0 +1,206 @@
+.dropzoneWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dropzone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  margin: 0;
+  cursor: pointer;
+  background: #fcfcfd;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: 10px;
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.dropzone:hover {
+  background: var(--color-surface);
+  border-color: #a5b4fc;
+}
+
+.dropzone:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.dragging {
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+}
+
+.disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.compactZone {
+  padding: var(--space-3) var(--space-4);
+}
+
+.dropIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  border-radius: 10px;
+}
+
+.compactZone .dropIcon {
+  width: 32px;
+  height: 32px;
+}
+
+.dropText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.dropText strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.dropText span {
+  color: var(--color-text-secondary);
+}
+
+.dropText u {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+}
+
+/* ---------- File list ---------- */
+
+.fileList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  animation: ui-rise-in var(--duration-base) var(--easing-out);
+}
+
+.fileFailed {
+  background: var(--color-danger-subtle);
+  border-color: var(--color-danger-border);
+}
+
+.fileDone {
+  border-color: var(--color-success-border);
+}
+
+.fileIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border-radius: 7px;
+}
+
+.fileInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fileName {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileMeta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.fileError {
+  color: var(--color-danger);
+}
+
+.progress {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: var(--color-surface-subtle);
+  border-radius: 3px;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: 3px;
+  transition: width var(--duration-base) var(--easing-standard);
+}
+
+.fileStatus {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-secondary);
+}
+
+.okIcon {
+  color: var(--color-success);
+}
+
+.errorIcon {
+  color: var(--color-danger);
+}
+
+.fileAction {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-text-secondary);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.fileAction:hover:not(:disabled) {
+  color: var(--color-text);
+  background: rgba(24, 24, 27, 0.06);
+}
+
+.fileAction:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

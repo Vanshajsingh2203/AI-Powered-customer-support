@@ -1,395 +1,286 @@
+import {
+  AlertOctagon,
+  ArrowRight,
+  Headset,
+  Inbox,
+  RefreshCw,
+  Timer,
+  Ticket,
+  Users,
+} from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-
+import { getAnalyticsOverview } from '../api/analytics';
+import Avatar from '../components/ui/Avatar';
+import Button from '../components/ui/Button';
+import { Card, CardBody, CardHeader } from '../components/ui/Card';
+import DataTable from '../components/ui/DataTable';
+import { EmptyState, ErrorState } from '../components/ui/EmptyState';
+import PageHeader from '../components/ui/PageHeader';
+import { Skeleton } from '../components/ui/Skeleton';
+import StatTile from '../components/ui/StatTile';
 import { useAuth } from '../context/AuthContext';
-import { getAllTickets } from '../api/admin';
+import { BarList, StackedBar } from '../features/admin/Charts';
+import { PRIORITY_META, STATUS_META, TICKET_PRIORITIES, TICKET_STATUSES } from '../features/tickets/constants';
+import PriorityIndicator from '../features/tickets/PriorityIndicator';
+import StatusBadge from '../features/tickets/StatusBadge';
+import listStyles from '../features/tickets/TicketLists.module.css';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useResource } from '../hooks/useResource';
+import PageContainer from '../layouts/PageContainer';
+import { getErrorMessage } from '../lib/errors';
+import { formatDateTime, formatDuration, formatRelative, getFirstName } from '../lib/format';
+import styles from './Admin.module.css';
+
+// Statuses that still need work from the support team or the customer.
+const BACKLOG_STATUSES = ['OPEN', 'IN_PROGRESS', 'WAITING_ON_CUSTOMER'];
 
 function AdminDashboard() {
-  const { user, logout } = useAuth();
+  useDocumentTitle('Dashboard');
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const { data, loading, error, reload } = useResource(getAnalyticsOverview, 'analytics');
 
-  const [tickets, setTickets] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  if (error && !data) {
+    return (
+      <PageContainer width="wide">
+        <PageHeader title="Dashboard" />
+        <Card>
+          <ErrorState message={getErrorMessage(error, 'Unable to load analytics.')} onRetry={reload} />
+        </Card>
+      </PageContainer>
+    );
+  }
 
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [priority, setPriority] = useState('');
-
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalTickets, setTotalTickets] = useState(0);
-
-  // Fetch tickets from the backend.
-  const loadTickets = async (pageNumber = page, filters = {}) => {
-    try {
-      setLoading(true);
-      setError('');
-
-      const params = {
-        page: pageNumber,
-        limit: 10,
-        sort_order: 'desc',
-      };
-
-      if (filters.search?.trim()) {
-        params.search = filters.search.trim();
-      }
-
-      if (filters.status) {
-        params.status = filters.status;
-      }
-
-      if (filters.priority) {
-        params.priority = filters.priority;
-      }
-
-      const data = await getAllTickets(params);
-
-      setTickets(data.items);
-      setTotalPages(data.total_pages);
-      setTotalTickets(data.total);
-      setPage(data.page);
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        'Unable to load tickets.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadTickets(1);
-  }, []);
-
-  // Search tickets.
-  const handleSearch = (event) => {
-    event.preventDefault();
-
-    loadTickets(1, {
-      search,
-      status,
-      priority,
-    });
-  };
-
-  // Handle filter changes.
-  const handleFilterChange = (setter) => (event) => {
-    setter(event.target.value);
-  };
-
-  // Reset all filters.
-  const handleReset = () => {
-    setSearch('');
-    setStatus('');
-    setPriority('');
-
-    loadTickets(1, {
-      search: '',
-      status: '',
-      priority: '',
-    });
-  };
-
-  // Logout.
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
-  };
-
-  // Navigate to agent management.
-  const handleManageAgents = () => {
-    navigate('/admin/agents');
-  };
-
-  // Status badge styling.
-  const getStatusClass = (ticketStatus) => {
-    const classes = {
-      OPEN: 'bg-primary',
-      IN_PROGRESS: 'bg-info text-dark',
-      WAITING_ON_CUSTOMER: 'bg-warning text-dark',
-      RESOLVED: 'bg-success',
-      CLOSED: 'bg-secondary',
-    };
-
-    return classes[ticketStatus] || 'bg-secondary';
-  };
-
-  // Priority badge styling.
-  const getPriorityClass = (ticketPriority) => {
-    const classes = {
-      LOW: 'bg-secondary',
-      MEDIUM: 'bg-info text-dark',
-      HIGH: 'bg-warning text-dark',
-      URGENT: 'bg-danger',
-    };
-
-    return classes[ticketPriority] || 'bg-secondary';
-  };
+  const byStatus = data?.tickets_by_status || {};
+  const byPriority = data?.tickets_by_priority || {};
+  const backlog = BACKLOG_STATUSES.reduce((sum, status) => sum + (byStatus[status] || 0), 0);
+  const waiting = byStatus.WAITING_ON_CUSTOMER || 0;
+  const urgent = byPriority.URGENT || 0;
+  const workload = [...(data?.agent_workload || [])].sort((a, b) => b.active_tickets - a.active_tickets);
+  const recent = data?.recent_tickets || [];
+  const loadingFirst = loading && !data;
 
   return (
-    <div className="container-fluid py-4 px-4">
+    <PageContainer width="wide">
+      <PageHeader
+        eyebrow="Overview"
+        title={`Good to see you, ${getFirstName(user?.full_name) || 'admin'}`}
+        description="A live snapshot of your support operation, from the analytics overview."
+        actions={
+          <>
+            <Button icon={RefreshCw} onClick={reload} loading={loading && Boolean(data)}>
+              Refresh
+            </Button>
+            <Button to="/admin/tickets" variant="primary" icon={Ticket}>
+              Manage tickets
+            </Button>
+          </>
+        }
+      />
 
-      {/* Header */}
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div>
-          <h2 className="fw-bold mb-1">
-            Admin Dashboard
-          </h2>
-
-          <p className="text-muted mb-0">
-            Welcome, {user?.full_name}
-          </p>
-        </div>
-
-        <div className="d-flex gap-2">
-          <button
-            className="btn btn-outline-primary"
-            onClick={handleManageAgents}
-          >
-            Manage Agents
-          </button>
-          <button
-            className="btn btn-outline-primary me-2"
-            onClick={() => navigate('/admin/customers')}
-          >
-            Manage Customers
-          </button>
-          <button
-            className="btn btn-outline-primary me-2"
-            onClick={() => navigate('/admin/tickets')}
-          >
-            Manage Tickets
-          </button>
-          <button
-            className="btn btn-outline-primary me-2"
-            onClick={() => navigate('/admin/categories')}
-          >
-            Manage Categories
-          </button>
-          <button
-            className="btn btn-danger"
-            onClick={handleLogout}
-          >
-            Logout
-          </button>
-        </div>
+      <div className={styles.kpis}>
+        <StatTile
+          icon={Ticket}
+          label="Total tickets"
+          tone="accent"
+          value={data?.total_tickets ?? 0}
+          hint="All time"
+          loading={loadingFirst}
+          onClick={() => navigate('/admin/tickets')}
+        />
+        <StatTile
+          icon={Inbox}
+          label="Open backlog"
+          tone="info"
+          value={backlog}
+          hint={waiting ? `${waiting} waiting on customers` : 'Open, in progress or waiting'}
+          loading={loadingFirst}
+          style={{ animationDelay: '50ms' }}
+        />
+        <StatTile
+          icon={Headset}
+          label="Active agents"
+          tone="success"
+          value={data?.active_agents ?? 0}
+          hint={`${workload.length} with tracked workload`}
+          loading={loadingFirst}
+          onClick={() => navigate('/admin/agents')}
+          style={{ animationDelay: '100ms' }}
+        />
+        <StatTile
+          icon={Timer}
+          label="Avg. resolution time"
+          tone="warning"
+          display={formatDuration(data?.average_closure_hours)}
+          hint={data?.average_closure_hours == null ? 'Shown once tickets are closed' : 'From creation to closed'}
+          loading={loadingFirst}
+          style={{ animationDelay: '150ms' }}
+        />
       </div>
 
-      {/* Ticket summary */}
-      <div className="row mb-4">
-        <div className="col-md-4">
-          <div className="card border-0 shadow-sm">
-            <div className="card-body">
-              <p className="text-muted mb-1">
-                Total Tickets
-              </p>
-
-              <h3 className="fw-bold mb-0">
-                {totalTickets}
-              </h3>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Ticket management */}
-      <div className="card border-0 shadow-sm">
-        <div className="card-header bg-white py-3">
-          <h5 className="fw-bold mb-0">
-            All Support Tickets
-          </h5>
-        </div>
-
-        <div className="card-body">
-
-          {/* Search and filters */}
-          <form
-            onSubmit={handleSearch}
-            className="row g-3 mb-4"
-          >
-            <div className="col-lg-5">
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Search tickets..."
-                value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
+      <div className={styles.chartsGrid}>
+        <Card className={styles.statusCard}>
+          <CardHeader
+            title="Tickets by status"
+            description="Select a status to see those tickets"
+            actions={
+              urgent > 0 && (
+                <Link to="/admin/tickets?priority=URGENT" className={styles.urgentLink}>
+                  <AlertOctagon size={14} aria-hidden="true" />
+                  {urgent} urgent
+                </Link>
+              )
+            }
+          />
+          <CardBody>
+            {loadingFirst ? (
+              <>
+                <Skeleton height={24} />
+                <div className={styles.legendSkeleton}>
+                  {[0, 1, 2, 3, 4].map((index) => <Skeleton key={index} height={14} />)}
+                </div>
+              </>
+            ) : (
+              <StackedBar
+                ariaLabel="Tickets by status"
+                onSelect={(status) => navigate(`/admin/tickets?status=${status}`)}
+                segments={TICKET_STATUSES.map((status) => ({
+                  key: status,
+                  label: STATUS_META[status].label,
+                  value: byStatus[status] || 0,
+                  color: STATUS_META[status].color,
+                }))}
               />
-            </div>
+            )}
+          </CardBody>
+        </Card>
 
-            <div className="col-lg-3">
-              <select
-                className="form-select"
-                value={status}
-                onChange={handleFilterChange(setStatus)}
-              >
-                <option value="">All Statuses</option>
-                <option value="OPEN">Open</option>
-                <option value="IN_PROGRESS">
-                  In Progress
-                </option>
-                <option value="WAITING_ON_CUSTOMER">
-                  Waiting on Customer
-                </option>
-                <option value="RESOLVED">Resolved</option>
-                <option value="CLOSED">Closed</option>
-              </select>
-            </div>
-
-            <div className="col-lg-2">
-              <select
-                className="form-select"
-                value={priority}
-                onChange={handleFilterChange(setPriority)}
-              >
-                <option value="">All Priorities</option>
-                <option value="LOW">Low</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="URGENT">Urgent</option>
-              </select>
-            </div>
-
-            <div className="col-lg-2 d-flex gap-2">
-              <button
-                type="submit"
-                className="btn btn-primary flex-grow-1"
-              >
-                Search
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-outline-secondary"
-                onClick={handleReset}
-              >
-                Reset
-              </button>
-            </div>
-          </form>
-
-          {/* Error message */}
-          {error && (
-            <div className="alert alert-danger">
-              {error}
-            </div>
-          )}
-
-          {/* Tickets table */}
-          {loading ? (
-            <div className="text-center py-5">
-              <div className="spinner-border text-primary" />
-
-              <p className="mt-2 text-muted">
-                Loading tickets...
-              </p>
-            </div>
-          ) : tickets.length === 0 ? (
-            <div className="text-center py-5 text-muted">
-              No tickets found.
-            </div>
-          ) : (
-            <div className="table-responsive">
-              <table className="table table-hover align-middle">
-                <thead className="table-light">
-                  <tr>
-                    <th>Ticket</th>
-                    <th>Category</th>
-                    <th>Status</th>
-                    <th>Priority</th>
-                    <th>Created At</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {tickets.map((ticket) => (
-                    <tr key={ticket.id}>
-                      <td>
-                        <div className="fw-semibold">
-                          {ticket.title}
-                        </div>
-
-                        <small className="text-muted">
-                          ID: {ticket.id}
-                        </small>
-                      </td>
-
-                      <td>
-                        {ticket.category_name || 'Uncategorized'}
-                      </td>
-
-                      <td>
-                        <span
-                          className={`badge ${getStatusClass(ticket.status)}`}
-                        >
-                          {ticket.status.replaceAll('_', ' ')}
-                        </span>
-                      </td>
-
-                      <td>
-                        <span
-                          className={`badge ${getPriorityClass(ticket.priority)}`}
-                        >
-                          {ticket.priority}
-                        </span>
-                      </td>
-
-                      <td>
-                        {new Date(
-                          ticket.created_at
-                        ).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* Pagination */}
-          {!loading && tickets.length > 0 && (
-            <div className="d-flex justify-content-between align-items-center mt-3">
-              <small className="text-muted">
-                Page {page} of {totalPages}
-              </small>
-
-              <div className="d-flex gap-2">
-                <button
-                  className="btn btn-outline-primary btn-sm"
-                  disabled={page <= 1}
-                  onClick={() => loadTickets(page - 1, {
-                    search,
-                    status,
-                    priority,
-                  })}
-                >
-                  Previous
-                </button>
-
-                <button
-                  className="btn btn-outline-primary btn-sm"
-                  disabled={page >= totalPages}
-                  onClick={() => loadTickets(page + 1, {
-                    search,
-                    status,
-                    priority,
-                  })}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          )}
-
-        </div>
+        <Card>
+          <CardHeader title="Tickets by priority" description="All tickets, low to urgent" />
+          <CardBody>
+            {loadingFirst ? (
+              <div className={styles.barsSkeleton}>{[0, 1, 2, 3].map((index) => <Skeleton key={index} height={18} />)}</div>
+            ) : (
+              <BarList
+                valueLabel="tickets"
+                onSelect={(priority) => navigate(`/admin/tickets?priority=${priority}`)}
+                rows={TICKET_PRIORITIES.map((priority) => ({
+                  key: priority,
+                  title: `${PRIORITY_META[priority].label} priority`,
+                  label: <PriorityIndicator priority={priority} />,
+                  value: byPriority[priority] || 0,
+                }))}
+              />
+            )}
+          </CardBody>
+        </Card>
       </div>
-    </div>
+
+      <div className={styles.lowerGrid}>
+        <Card>
+          <CardHeader
+            title="Agent workload"
+            description="Active tickets per agent"
+            actions={<Button to="/admin/agents" variant="ghost" size="sm" iconRight={ArrowRight}>Agents</Button>}
+          />
+          <CardBody>
+            {loadingFirst && (
+              <div className={styles.barsSkeleton}>{[0, 1, 2, 3].map((index) => <Skeleton key={index} height={18} />)}</div>
+            )}
+            {!loadingFirst && workload.length === 0 && (
+              <EmptyState
+                compact
+                icon={Users}
+                title="No agent workload yet"
+                description="Add agents and assign tickets to see how work is distributed."
+                action={<Button to="/admin/agents" icon={Headset}>Manage agents</Button>}
+              />
+            )}
+            {!loadingFirst && workload.length > 0 && (
+              <BarList
+                valueLabel="active tickets"
+                onSelect={(agentId) => navigate(`/admin/tickets?agent=${agentId}`)}
+                rows={workload.map((agent) => ({
+                  key: agent.agent_id,
+                  title: agent.agent_name,
+                  label: (
+                    <>
+                      <Avatar name={agent.agent_name} size={22} />
+                      <span className={styles.ellipsis}>{agent.agent_name}</span>
+                    </>
+                  ),
+                  value: agent.active_tickets,
+                }))}
+              />
+            )}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Recent tickets"
+            description="Newest tickets across the team"
+            actions={<Button to="/admin/tickets" variant="ghost" size="sm" iconRight={ArrowRight}>View all</Button>}
+          />
+          <DataTable
+            loading={loadingFirst}
+            skeletonRows={5}
+            rows={recent}
+            getRowKey={(row) => row.ticket_id}
+            onRowClick={(row) => navigate(`/admin/tickets/${row.ticket_id}`)}
+            caption="Recent tickets"
+            empty={<EmptyState compact icon={Ticket} title="No tickets yet" description="New tickets will appear here as customers create them." />}
+            columns={[
+              {
+                key: 'title',
+                header: 'Ticket',
+                truncate: true,
+                render: (row) => (
+                  <div className={listStyles.titleCell}>
+                    <Link to={`/admin/tickets/${row.ticket_id}`} className={listStyles.titleLink}>{row.title}</Link>
+                    <span className={listStyles.subline}>{row.customer_name}</span>
+                  </div>
+                ),
+              },
+              { key: 'status', header: 'Status', width: 160, render: (row) => <StatusBadge status={row.status} size="sm" /> },
+              {
+                key: 'agent',
+                header: 'Assignee',
+                width: 170,
+                hideBelow: 'xl',
+                render: (row) =>
+                  row.assigned_agent_name ? (
+                    <span className={listStyles.person}><Avatar name={row.assigned_agent_name} size={20} /><span>{row.assigned_agent_name}</span></span>
+                  ) : (
+                    <span className={listStyles.muted}>Unassigned</span>
+                  ),
+              },
+              {
+                key: 'created',
+                header: 'Created',
+                width: 110,
+                render: (row) => <time className={listStyles.time} title={formatDateTime(row.created_at)}>{formatRelative(row.created_at)}</time>,
+              },
+            ]}
+            renderCard={(row) => (
+              <div className={listStyles.mobileCard}>
+                <div className={listStyles.mobileCardTop}>
+                  <StatusBadge status={row.status} size="sm" />
+                  <PriorityIndicator priority={row.priority} />
+                </div>
+                <Link to={`/admin/tickets/${row.ticket_id}`} className={listStyles.mobileCardTitle}>{row.title}</Link>
+                <div className={listStyles.mobileCardMeta}>
+                  <span>{row.customer_name}</span>
+                  <span>{row.assigned_agent_name || 'Unassigned'}</span>
+                  <span>{formatRelative(row.created_at)}</span>
+                </div>
+              </div>
+            )}
+          />
+        </Card>
+      </div>
+    </PageContainer>
   );
 }
 

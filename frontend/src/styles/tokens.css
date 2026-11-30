@@ -1,0 +1,217 @@
+/*
+ * Design tokens
+ *
+ * The single source of truth for colours, typography, spacing, radius,
+ * shadows and motion. Other stylesheets should use these variables
+ * instead of hard-coded values.
+ *
+ * The second block maps our tokens onto Bootstrap's own CSS variables,
+ * so existing Bootstrap classes (text-primary, links, borders, shadow-sm)
+ * pick up the new look without changing any page markup.
+ */
+
+:root {
+  /* ---------- Colour: neutrals ---------- */
+  --color-bg-app: #f7f7f8;          /* page background */
+  --color-surface: #ffffff;         /* cards, panels, inputs */
+  --color-surface-subtle: #f1f1f3;  /* hover, table headers, secondary areas */
+
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
+
+  --color-text: #18181b;
+  --color-text-secondary: #52525b;
+  --color-text-muted: #a1a1aa;
+
+  /* ---------- Colour: accent ---------- */
+  --color-accent: #4f46e5;
+  --color-accent-rgb: 79, 70, 229;
+  --color-accent-hover: #4338ca;
+  --color-accent-subtle: #eef2ff;
+  --color-accent-text: #3730a3;     /* accent text on a subtle background */
+  --color-accent-border: #c7d2fe;
+
+  /* ---------- Colour: semantic ---------- */
+  /* Each has a foreground (text/icons) and a subtle background. */
+  --color-success: #15803d;
+  --color-success-subtle: #f0fdf4;
+  --color-success-border: #bbf7d0;
+
+  --color-warning: #b45309;
+  --color-warning-subtle: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-danger: #b91c1c;
+  --color-danger-subtle: #fef2f2;
+  --color-danger-border: #fecaca;
+
+  --color-info: #0369a1;
+  --color-info-subtle: #f0f9ff;
+  --color-info-border: #bae6fd;
+
+  /* ---------- Typography ---------- */
+  --font-family-sans: 'Inter Variable', Inter, system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas,
+    'Liberation Mono', monospace;
+
+  /* Font sizes (14px is the base size for the application UI). */
+  --font-size-xs: 0.75rem;     /* 12px – captions, labels */
+  --font-size-sm: 0.8125rem;   /* 13px – table text, metadata */
+  --font-size-base: 0.875rem;  /* 14px – body text */
+  --font-size-md: 1rem;        /* 16px */
+  --font-size-lg: 1.125rem;    /* 18px */
+  --font-size-xl: 1.25rem;     /* 20px */
+  --font-size-2xl: 1.5rem;     /* 24px */
+  --font-size-3xl: 1.875rem;   /* 30px */
+
+  /* Heading sizes, built from the scale above. */
+  --heading-1: var(--font-size-3xl);
+  --heading-2: var(--font-size-2xl);
+  --heading-3: var(--font-size-xl);
+  --heading-4: var(--font-size-lg);
+  --heading-5: var(--font-size-md);
+  --heading-6: var(--font-size-base);
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.25;   /* headings */
+  --line-height-snug: 1.4;     /* compact UI text */
+  --line-height-base: 1.5;     /* body text */
+
+  /* ---------- Spacing (4px scale) ---------- */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+
+  /* ---------- Radius ---------- */
+  --radius-control: 6px;   /* inputs, buttons */
+  --radius-card: 8px;      /* cards, panels */
+  --radius-overlay: 12px;  /* dialogs, popovers */
+  --radius-pill: 999px;    /* badges, avatars */
+
+  /* ---------- Focus ring ---------- */
+  --focus-ring-width: 3px;
+  --focus-ring-color: rgba(var(--color-accent-rgb), 0.35);
+  --focus-ring: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+
+  /* ---------- Shadows (kept subtle; borders do most of the work) ---------- */
+  --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.05);
+  --shadow-sm: 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px rgba(24, 24, 27, 0.04);
+  --shadow-md: 0 4px 12px rgba(24, 24, 27, 0.08), 0 2px 4px rgba(24, 24, 27, 0.04);
+
+  /* ---------- Motion ---------- */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- Layout ---------- */
+  --container-max-width: 1200px;
+  --page-gutter: var(--space-6);
+
+  /* ---------- Staff workspace sidebar (near-black "ink") ---------- */
+  --sidebar-bg: #111113;
+  --sidebar-bg-hover: #1c1c1f;
+  --sidebar-bg-active: #26262b;
+  --sidebar-border: #232326;
+  --sidebar-text: #a1a1aa;
+  --sidebar-text-strong: #fafafa;
+  --sidebar-muted: #71717a;
+  --sidebar-width: 248px;
+  --sidebar-width-collapsed: 64px;
+
+  --topbar-height: 56px;
+  --portal-topbar-height: 64px;
+
+  /* ---------- AI identity (violet is reserved for AI content) ---------- */
+  --color-ai: #7c3aed;
+  --color-ai-rgb: 124, 58, 237;
+  --color-ai-hover: #6d28d9;
+  --color-ai-subtle: #f5f3ff;
+  --color-ai-border: #ddd6fe;
+  --color-ai-text: #5b21b6;
+
+  /* ---------- Internal notes (amber is reserved for internal notes) ---------- */
+  --color-internal: #b45309;
+  --color-internal-subtle: #fffbeb;
+  --color-internal-border: #fde68a;
+  --color-internal-edge: #f59e0b;
+
+  /* ---------- Ticket status and priority signals ---------- */
+  --status-open: #0284c7;
+  --status-in-progress: #4f46e5;
+  --status-waiting: #d97706;
+  --status-resolved: #16a34a;
+  --status-closed: #8b8b95;
+
+  --priority-low: #a1a1aa;
+  --priority-medium: #71717a;
+  --priority-high: #d97706;
+  --priority-urgent: #dc2626;
+
+  /* ---------- Elevation for floating layers ---------- */
+  --shadow-lg: 0 16px 40px rgba(24, 24, 27, 0.14), 0 4px 12px rgba(24, 24, 27, 0.06);
+  --color-overlay: rgba(9, 9, 11, 0.45);
+
+  --z-sticky: 10;
+  --z-sidebar: 40;
+  --z-dropdown: 60;
+  --z-overlay: 80;
+  --z-toast: 100;
+
+  --duration-slow: 240ms;
+  --easing-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --page-gutter: var(--space-4);
+  }
+}
+
+/*
+ * Bootstrap variable mapping
+ *
+ * Note: --bs-body-bg stays white on purpose. Bootstrap uses it as the
+ * background of cards, inputs and dropdowns. The grey app background is
+ * applied to <body> directly in base.css instead.
+ */
+:root {
+  --bs-body-font-family: var(--font-family-sans);
+  --bs-body-font-size: var(--font-size-base);
+  --bs-body-line-height: var(--line-height-base);
+  --bs-body-color: var(--color-text);
+  --bs-body-color-rgb: 24, 24, 27;
+  --bs-body-bg: var(--color-surface);
+
+  --bs-heading-color: var(--color-text);
+  --bs-secondary-color: var(--color-text-secondary);
+  --bs-tertiary-bg: var(--color-surface-subtle);
+
+  --bs-primary: var(--color-accent);
+  --bs-primary-rgb: var(--color-accent-rgb);
+  --bs-primary-text-emphasis: var(--color-accent-text);
+  --bs-primary-bg-subtle: var(--color-accent-subtle);
+  --bs-primary-border-subtle: var(--color-accent-border);
+
+  --bs-link-color: var(--color-accent);
+  --bs-link-color-rgb: var(--color-accent-rgb);
+  --bs-link-hover-color: var(--color-accent-hover);
+  --bs-link-hover-color-rgb: 67, 56, 202;
+
+  --bs-border-color: var(--color-border);
+  --bs-border-radius: var(--radius-control);
+  --bs-border-radius-lg: var(--radius-card);
+
+  --bs-focus-ring-color: var(--focus-ring-color);
+  --bs-box-shadow-sm: var(--shadow-sm);
+}

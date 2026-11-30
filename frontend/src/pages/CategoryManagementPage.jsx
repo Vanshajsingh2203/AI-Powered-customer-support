@@ -1,371 +1,236 @@
+import { useMemo, useState } from 'react';
+import { Pencil, Plus, SearchX, Tags, Trash2 } from 'lucide-react';
 
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-
-import {
-  getAdminCategories,
-  createCategory,
-  updateCategory,
-  deleteCategory,
-} from '../api/admin';
+import { createCategory, deleteCategory, getAdminCategories, updateCategory } from '../api/admin';
+import Alert from '../components/ui/Alert';
+import Button from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import DataTable from '../components/ui/DataTable';
+import { ConfirmDialog, Dialog } from '../components/ui/Dialog';
+import { EmptyState, ErrorState } from '../components/ui/EmptyState';
+import { Field, Input, Textarea } from '../components/ui/Field';
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
+import listStyles from '../features/tickets/TicketLists.module.css';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useResource } from '../hooks/useResource';
+import { useToast } from '../hooks/useToast';
+import PageContainer from '../layouts/PageContainer';
+import { getErrorMessage, getErrorStatus } from '../lib/errors';
+import { describedBy } from '../lib/fieldAria';
+import styles from './Admin.module.css';
 
 function CategoryManagementPage() {
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
+  useDocumentTitle('Categories');
+  const toast = useToast();
+  const categories = useResource(getAdminCategories, 'admin-categories');
 
-  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null); // null | 'new' | category
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-  });
+  const list = useMemo(() => (Array.isArray(categories.data) ? categories.data : []), [categories.data]);
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return term
+      ? list.filter((category) => category.name.toLowerCase().includes(term) || (category.description || '').toLowerCase().includes(term))
+      : list;
+  }, [list, search]);
 
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  // Fetch all categories.
-  const loadCategories = async () => {
+  const handleDelete = async () => {
+    setDeleting(true);
+    setDeleteError('');
     try {
-      setLoading(true);
-      setError('');
-
-      const data = await getAdminCategories();
-      setCategories(data);
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        'Unable to load categories.'
+      await deleteCategory(deleteTarget.id);
+      categories.setData((current) => (current || []).filter((item) => item.id !== deleteTarget.id));
+      toast.success(`Deleted “${deleteTarget.name}”`);
+      setDeleteTarget(null);
+    } catch (error) {
+      // 409: the category is still used by tickets.
+      setDeleteError(
+        getErrorStatus(error) === 409
+          ? `${getErrorMessage(error)} Move those tickets to another category first, or keep this one.`
+          : getErrorMessage(error, 'Unable to delete category.')
       );
     } finally {
-      setLoading(false);
+      setDeleting(false);
     }
   };
-
-  useEffect(() => {
-    loadCategories();
-  }, []);
-
-  // Handle form input changes.
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-  };
-
-  // Reset the form.
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      description: '',
-    });
-
-    setEditingCategoryId(null);
-  };
-
-  // Create or update a category.
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    try {
-      setSubmitting(true);
-      setError('');
-      setSuccess('');
-
-      const categoryData = {
-        name: formData.name.trim(),
-        description: formData.description.trim() || null,
-      };
-
-      if (editingCategoryId) {
-        await updateCategory(
-          editingCategoryId,
-          categoryData
-        );
-
-        setSuccess('Category updated successfully.');
-      } else {
-        await createCategory(categoryData);
-
-        setSuccess('Category created successfully.');
-      }
-
-      resetForm();
-      await loadCategories();
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        'Unable to save category.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  // Load category information into the form.
-  const handleEdit = (category) => {
-    setEditingCategoryId(category.id);
-
-    setFormData({
-      name: category.name,
-      description: category.description || '',
-    });
-
-    setError('');
-    setSuccess('');
-  };
-
-  // Delete a category.
-  const handleDelete = async (category) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${category.name}"?`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setDeletingId(category.id);
-      setError('');
-      setSuccess('');
-
-      await deleteCategory(category.id);
-
-      setSuccess('Category deleted successfully.');
-
-      if (editingCategoryId === category.id) {
-        resetForm();
-      }
-
-      await loadCategories();
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        'Unable to delete category.'
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="container mt-5 text-center">
-        <div className="spinner-border" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-
-        <p className="mt-2">Loading categories...</p>
-      </div>
-    );
-  }
 
   return (
-    <div className="container-fluid py-4">
+    <PageContainer width="default">
+      <PageHeader
+        title="Categories"
+        description="Categories help route tickets. Customers pick one, or the AI chooses one for them."
+        actions={<Button variant="primary" icon={Plus} onClick={() => setEditing('new')}>New category</Button>}
+      />
 
-      {/* Page heading */}
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h2>Category Management</h2>
-          <p className="text-muted mb-0">
-            Create and manage ticket categories.
-          </p>
+      <Card>
+        <div className={listStyles.toolbar}>
+          <SearchInput value={search} onSearch={setSearch} delay={150} placeholder="Search categories" label="Search categories" />
+          <span className={styles.toolbarMeta}>{list.length} categor{list.length === 1 ? 'y' : 'ies'}</span>
         </div>
 
-        <Link
-          to="/admin/dashboard"
-          className="btn btn-outline-secondary"
-        >
-          Back to Dashboard
-        </Link>
-      </div>
-
-      {/* Alerts */}
-      {error && (
-        <div className="alert alert-danger">
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="alert alert-success">
-          {success}
-        </div>
-      )}
-
-      <div className="row g-4">
-
-        {/* Category form */}
-        <div className="col-lg-4">
-          <div className="card shadow-sm">
-            <div className="card-body">
-
-              <h5 className="card-title mb-3">
-                {editingCategoryId
-                  ? 'Edit Category'
-                  : 'Create Category'}
-              </h5>
-
-              <form onSubmit={handleSubmit}>
-
-                <div className="mb-3">
-                  <label
-                    htmlFor="categoryName"
-                    className="form-label"
-                  >
-                    Category Name
-                  </label>
-
-                  <input
-                    id="categoryName"
-                    type="text"
-                    name="name"
-                    className="form-control"
-                    value={formData.name}
-                    onChange={handleChange}
-                    minLength={2}
-                    maxLength={100}
-                    required
-                    placeholder="e.g. Technical Support"
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <label
-                    htmlFor="categoryDescription"
-                    className="form-label"
-                  >
-                    Description
-                  </label>
-
-                  <textarea
-                    id="categoryDescription"
-                    name="description"
-                    className="form-control"
-                    rows="4"
-                    value={formData.description}
-                    onChange={handleChange}
-                    placeholder="Describe this category..."
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={submitting}
-                >
-                  {submitting
-                    ? 'Saving...'
-                    : editingCategoryId
-                      ? 'Update Category'
-                      : 'Create Category'}
-                </button>
-
-                {editingCategoryId && (
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary ms-2"
-                    onClick={resetForm}
-                  >
-                    Cancel
-                  </button>
-                )}
-
-              </form>
-            </div>
-          </div>
-        </div>
-
-        {/* Categories table */}
-        <div className="col-lg-8">
-          <div className="card shadow-sm">
-            <div className="card-body">
-
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="card-title mb-0">
-                  All Categories
-                </h5>
-
-                <span className="badge bg-primary">
-                  {categories.length} Categories
+        {categories.error ? (
+          <ErrorState message={getErrorMessage(categories.error, 'Unable to load categories.')} onRetry={categories.reload} />
+        ) : (
+          <DataTable
+            loading={categories.loading}
+            rows={filtered}
+            caption="Categories"
+            empty={
+              search ? (
+                <EmptyState icon={SearchX} title="No categories match" action={<Button onClick={() => setSearch('')}>Clear search</Button>} />
+              ) : (
+                <EmptyState
+                  icon={Tags}
+                  title="No categories yet"
+                  description="Create categories like “Billing” or “Technical issue” to organise tickets."
+                  action={<Button variant="primary" icon={Plus} onClick={() => setEditing('new')}>New category</Button>}
+                />
+              )
+            }
+            columns={[
+              {
+                key: 'name',
+                header: 'Category',
+                render: (category) => (
+                  <span className={styles.categoryName}>
+                    <span className={styles.categoryIcon}><Tags size={14} aria-hidden="true" /></span>
+                    <strong>{category.name}</strong>
+                  </span>
+                ),
+              },
+              {
+                key: 'description',
+                header: 'Description',
+                hideBelow: 'lg',
+                render: (category) => <span className={listStyles.muted}>{category.description || '—'}</span>,
+              },
+              {
+                key: 'actions',
+                header: <span className="visually-hidden">Actions</span>,
+                width: 100,
+                align: 'right',
+                render: (category) => <CategoryActions category={category} onEdit={setEditing} onDelete={(item) => { setDeleteError(''); setDeleteTarget(item); }} />,
+              },
+            ]}
+            renderCard={(category) => (
+              <div className={styles.personCard}>
+                <span className={styles.categoryIcon}><Tags size={14} aria-hidden="true" /></span>
+                <span className={styles.personText}>
+                  <strong>{category.name}</strong>
+                  <span>{category.description || 'No description'}</span>
                 </span>
+                <CategoryActions category={category} onEdit={setEditing} onDelete={(item) => { setDeleteError(''); setDeleteTarget(item); }} />
               </div>
+            )}
+          />
+        )}
+      </Card>
 
-              <div className="table-responsive">
-                <table className="table table-hover align-middle">
+      {editing && (
+        <CategoryDialog
+          category={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved, isNew) => {
+            setEditing(null);
+            categories.reload();
+            toast.success(isNew ? `Created “${saved.name}”` : `Updated “${saved.name}”`);
+          }}
+        />
+      )}
 
-                  <thead className="table-light">
-                    <tr>
-                      <th>Name</th>
-                      <th>Description</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        loading={deleting}
+        tone="danger"
+        icon={Trash2}
+        title={`Delete “${deleteTarget?.name}”?`}
+        description="This can’t be undone. Categories that are used by tickets can’t be deleted."
+        confirmLabel="Delete category"
+      >
+        {deleteError && <Alert tone="danger" title="Category not deleted">{deleteError}</Alert>}
+      </ConfirmDialog>
+    </PageContainer>
+  );
+}
 
-                  <tbody>
-                    {categories.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan="3"
-                          className="text-center py-4"
-                        >
-                          No categories found. Create your first category.
-                        </td>
-                      </tr>
-                    ) : (
-                      categories.map((category) => (
-                        <tr key={category.id}>
-                          <td className="fw-semibold">
-                            {category.name}
-                          </td>
+function CategoryActions({ category, onEdit, onDelete }) {
+  return (
+    <span className={styles.rowActions}>
+      <Button variant="ghost" size="sm" iconOnly icon={Pencil} label={`Edit ${category.name}`} tooltipSide="bottom-end" onClick={() => onEdit(category)} />
+      <Button variant="dangerGhost" size="sm" iconOnly icon={Trash2} label={`Delete ${category.name}`} tooltipSide="bottom-end" onClick={() => onDelete(category)} />
+    </span>
+  );
+}
 
-                          <td>
-                            {category.description || (
-                              <span className="text-muted">
-                                No description
-                              </span>
-                            )}
-                          </td>
+function CategoryDialog({ category, onClose, onSaved }) {
+  const isNew = !category;
+  const [name, setName] = useState(category?.name || '');
+  const [description, setDescription] = useState(category?.description || '');
+  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-                          <td>
-                            <div className="d-flex gap-2">
+  const submit = async (event) => {
+    event?.preventDefault();
+    const trimmed = name.trim();
+    // Limits match the backend CategoryCreate schema.
+    if (trimmed.length < 2 || trimmed.length > 100) {
+      setError('Use 2–100 characters.');
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    try {
+      const payload = { name: trimmed, description: description.trim() || null };
+      const saved = isNew ? await createCategory(payload) : await updateCategory(category.id, payload);
+      onSaved(saved, isNew);
+    } catch (saveError) {
+      setFormError(getErrorMessage(saveError, 'Unable to save category.'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
-                              <button
-                                className="btn btn-sm btn-outline-primary"
-                                onClick={() => handleEdit(category)}
-                              >
-                                Edit
-                              </button>
-
-                              <button
-                                className="btn btn-sm btn-outline-danger"
-                                disabled={deletingId === category.id}
-                                onClick={() => handleDelete(category)}
-                              >
-                                {deletingId === category.id
-                                  ? 'Deleting...'
-                                  : 'Delete'}
-                              </button>
-
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-
-                </table>
-              </div>
-
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      busy={saving}
+      icon={Tags}
+      title={isNew ? 'New category' : 'Edit category'}
+      description={isNew ? 'Give it a clear name customers will recognise.' : 'Changes apply to all tickets in this category.'}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="primary" onClick={submit} loading={saving}>{isNew ? 'Create category' : 'Save changes'}</Button>
+        </>
+      }
+    >
+      <form className={styles.dialogForm} onSubmit={submit} noValidate>
+        {formError && <Alert tone="danger">{formError}</Alert>}
+        <Field id="category-name" label="Name" required error={error} counter={`${name.length}/100`}>
+          <Input
+            id="category-name"
+            value={name}
+            maxLength={100}
+            onChange={(event) => { setName(event.target.value); setError(''); }}
+            invalid={Boolean(error)}
+            autoFocus
+            {...describedBy('category-name', { error })}
+          />
+        </Field>
+        <Field id="category-description" label="Description" optional>
+          <Textarea id="category-description" rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
+        </Field>
+      </form>
+    </Dialog>
   );
 }
 
