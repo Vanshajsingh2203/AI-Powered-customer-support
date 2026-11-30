@@ -1,0 +1,162 @@
+.tabs {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard);
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  place-items: center;
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-pill);
+  transition: background-color var(--duration-fast), color var(--duration-fast);
+}
+
+/* ---------- Underline tabs ---------- */
+
+.underline {
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.underline .tab {
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: 6px 6px 0 0;
+}
+
+.underline .tab::after {
+  position: absolute;
+  right: var(--space-2);
+  bottom: -1px;
+  left: var(--space-2);
+  height: 2px;
+  content: '';
+  background: var(--color-accent);
+  border-radius: 2px 2px 0 0;
+  transform: scaleX(0);
+  transition: transform var(--duration-base) var(--easing-out);
+}
+
+.underline .selected {
+  color: var(--color-text);
+}
+
+.underline .selected::after {
+  transform: scaleX(1);
+}
+
+.underline .selected .count {
+  color: var(--color-accent-text);
+  background: var(--color-accent-subtle);
+}
+
+/* ---------- Segmented control ---------- */
+
+.segmented {
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.segmented .tab {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: 6px;
+}
+
+.segmented .selected {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs), 0 0 0 1px rgba(24, 24, 27, 0.04);
+}
+
+.segmented .tab:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.sm.segmented .tab {
+  height: 24px;
+  padding: 0 10px;
+  font-size: var(--font-size-xs);
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.fullWidth .tab {
+  flex: 1 1 0;
+}
+
+/* Tone accents for special tabs (AI, internal). */
+.tone-ai.selected {
+  color: var(--color-ai-text);
+}
+
+.underline .tone-ai::after {
+  background: var(--color-ai);
+}
+
+.tone-internal.selected {
+  color: var(--color-internal);
+}
+
+.underline .tone-internal::after {
+  background: var(--color-internal-edge);
+}
+
+@media (pointer: coarse) {
+  .segmented .tab {
+    height: 36px;
+  }
+
+  .underline .tab {
+    height: 44px;
+  }
+}

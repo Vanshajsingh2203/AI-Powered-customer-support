@@ -1,0 +1,15 @@
+.avatar {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(24, 24, 27, 0.06);
+  user-select: none;
+}
+
+.ring {
+  box-shadow: 0 0 0 2px var(--color-surface), inset 0 0 0 1px rgba(24, 24, 27, 0.06);
+}

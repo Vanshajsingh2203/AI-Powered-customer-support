@@ -1,392 +1,223 @@
-
-import { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  CircleDot,
+  Clock3,
+  Inbox,
+  Loader,
+  MessageSquareText,
+  PenLine,
+  Plus,
+  Sparkles,
+  UserCheck,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { getCustomerTickets } from '../api/tickets';
+import Button from '../components/ui/Button';
+import { Card, CardHeader } from '../components/ui/Card';
+import { EmptyState, ErrorState } from '../components/ui/EmptyState';
+import { Skeleton } from '../components/ui/Skeleton';
+import StatTile from '../components/ui/StatTile';
 import { useAuth } from '../context/AuthContext';
+import CustomerTicketRow from '../features/tickets/CustomerTicketRow';
+import { useStatusCounts } from '../features/tickets/useStatusCounts';
+import listStyles from '../features/tickets/TicketLists.module.css';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useResource } from '../hooks/useResource';
+import PageContainer from '../layouts/PageContainer';
+import { getErrorMessage } from '../lib/errors';
+import { getFirstName } from '../lib/format';
+import styles from './CustomerPortal.module.css';
 
+const RECENT_LIMIT = 5;
 
+const STEPS = [
+  { icon: PenLine, title: 'Describe your issue', text: 'Tell us what’s happening. Add screenshots or documents if they help.' },
+  { icon: UserCheck, title: 'We route it to an agent', text: 'Your request is categorised and assigned to the right person on our team.' },
+  { icon: MessageSquareText, title: 'Track and reply', text: 'Follow progress here and reply in the conversation whenever we need you.' },
+];
 
 function CustomerDashboard() {
-  const { user, logout } = useAuth();
+  useDocumentTitle('Home');
+  const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [tickets, setTickets] = useState([]);
-  const [total, setTotal] = useState(0);
+  const { counts, loading: countsLoading, error: countsError, reload: reloadCounts } = useStatusCounts(getCustomerTickets, {
+    key: 'customer-home',
+  });
 
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
+  const recent = useResource(
+    () => getCustomerTickets({ page: 1, limit: RECENT_LIMIT, sort_order: 'desc' }),
+    'recent'
+  );
 
-  const [status, setStatus] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const waiting = counts.WAITING_ON_CUSTOMER || 0;
+  const tiles = [
+    { status: 'OPEN', label: 'Open', icon: CircleDot, tone: 'info', hint: 'Waiting to be picked up' },
+    { status: 'IN_PROGRESS', label: 'In progress', icon: Loader, tone: 'accent', hint: 'An agent is on it' },
+    { status: 'WAITING_ON_CUSTOMER', label: 'Waiting on you', icon: Clock3, tone: 'warning', hint: waiting ? 'Reply to keep things moving' : 'Nothing needs your reply' },
+    { status: 'RESOLVED', label: 'Resolved', icon: CheckCircle2, tone: 'success', hint: 'Fixed by our team' },
+  ];
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  // Fetch tickets whenever the page or filters change.
-  useEffect(() => {
-    const fetchTickets = async () => {
-      setLoading(true);
-      setError('');
-
-      try {
-        const data = await getCustomerTickets({
-          page,
-          limit: 10,
-          status: status || undefined,
-          search: search || undefined,
-          sort_order: 'desc',
-        });
-
-        setTickets(data.items);
-        setTotal(data.total);
-        setTotalPages(data.total_pages);
-      } catch (err) {
-        console.error('Failed to fetch tickets:', err);
-
-        const message = err.response?.data?.detail;
-
-        setError(
-          typeof message === 'string'
-            ? message
-            : 'Unable to load your tickets. Please try again.'
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTickets();
-  }, [page, status, search]);
-
-  // Search tickets.
-  const handleSearch = (event) => {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-  };
-
-  // Logout.
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
-  };
-
-  // Format date.
-  const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
-  // Status badge styling.
-  const getStatusClass = (ticketStatus) => {
-    const classes = {
-      OPEN: 'bg-primary-subtle text-primary',
-      IN_PROGRESS: 'bg-warning-subtle text-warning-emphasis',
-      WAITING_ON_CUSTOMER: 'bg-info-subtle text-info-emphasis',
-      RESOLVED: 'bg-success-subtle text-success-emphasis',
-      CLOSED: 'bg-secondary-subtle text-secondary-emphasis',
-    };
-
-    return classes[ticketStatus] || 'bg-secondary-subtle text-secondary';
-  };
-
-  // Priority badge styling.
-  const getPriorityClass = (priority) => {
-    const classes = {
-      LOW: 'bg-success-subtle text-success-emphasis',
-      MEDIUM: 'bg-info-subtle text-info-emphasis',
-      HIGH: 'bg-warning-subtle text-warning-emphasis',
-      URGENT: 'bg-danger-subtle text-danger-emphasis',
-    };
-
-    return classes[priority] || 'bg-secondary-subtle text-secondary';
-  };
+  const recentItems = recent.data?.items || [];
 
   return (
-    <div className="min-vh-100 bg-light">
-
-      {/* Navigation */}
-      <nav className="navbar navbar-expand-lg bg-white shadow-sm">
-        <div className="container">
-          <Link
-            to="/"
-            className="navbar-brand fw-bold text-primary fs-4"
-          >
-            SupportDesk
-          </Link>
-
-          <div className="d-flex align-items-center gap-3">
-            <span className="text-muted d-none d-md-inline">
-              {user?.full_name}
-            </span>
-
-            <button
-              className="btn btn-outline-danger btn-sm"
-              onClick={handleLogout}
-            >
-              Logout
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <div className="container py-5">
-
-        {/* Dashboard Heading */}
-        <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-          <div>
-            <h2 className="fw-bold mb-1">
-              Customer Dashboard
-            </h2>
-
-            <p className="text-muted mb-0">
-              Welcome back, {user?.full_name}.
-              Manage and track your support requests here.
+    <>
+      <section className={styles.welcome}>
+        <div className={styles.welcomeInner}>
+          <div className={styles.welcomeText}>
+            <p className={styles.welcomeEyebrow}>
+              <Sparkles size={14} aria-hidden="true" />
+              SupportDesk Help Center
             </p>
+            <h1 className={styles.welcomeTitle}>
+              Hi {getFirstName(user?.full_name) || 'there'}, how can we help today?
+            </h1>
+            <p className={styles.welcomeSubtitle}>
+              Create a request and our team will get back to you. You can follow every update and reply right here.
+            </p>
+            <div className={styles.welcomeActions}>
+              <Button to="/customer/tickets/create" variant="primary" size="lg" icon={Plus}>
+                New request
+              </Button>
+              <Button to="/customer/tickets" size="lg" icon={Inbox}>
+                View my tickets
+              </Button>
+            </div>
           </div>
+          <div className={styles.welcomeArt} aria-hidden="true">
+            <div className={styles.artCard}>
+              <span className={styles.artDot} />
+              <span className={styles.artLine} style={{ width: '70%' }} />
+              <span className={styles.artLine} style={{ width: '45%' }} />
+            </div>
+            <div className={`${styles.artCard} ${styles.artCardReply}`}>
+              <span className={styles.artAvatar} />
+              <span className={styles.artLine} style={{ width: '80%' }} />
+              <span className={styles.artLine} style={{ width: '60%' }} />
+            </div>
+          </div>
+        </div>
+      </section>
 
-          <div className="d-flex align-items-center gap-3 flex-wrap">
-            <span className="badge bg-primary-subtle text-primary p-2">
-              Customer Account
+      <PageContainer className={styles.homeBody}>
+        {waiting > 0 && (
+          <Link to="/customer/tickets?status=WAITING_ON_CUSTOMER" className={styles.callout}>
+            <span className={styles.calloutIcon}><Clock3 size={18} aria-hidden="true" /></span>
+            <span className={styles.calloutText}>
+              <strong>{waiting === 1 ? '1 request needs your reply' : `${waiting} requests need your reply`}</strong>
+              <span>Our team is waiting for more information from you.</span>
             </span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        )}
 
-            <Link
-              to="/customer/tickets/create"
-              className="btn btn-primary"
-            >
-              + Create New Ticket
-            </Link>
+        <section aria-labelledby="overview-heading">
+          <div className={styles.sectionHead}>
+            <h2 id="overview-heading" className={styles.sectionTitle}>Your requests at a glance</h2>
+            {!countsLoading && !countsError && (
+              <span className={styles.sectionMeta}>{counts.ALL ?? 0} in total</span>
+            )}
           </div>
-        </div>
 
-        {/* Total Tickets */}
-        <div className="row mb-4">
-          <div className="col-md-4 col-lg-3">
-            <div className="card border-0 shadow-sm">
-              <div className="card-body p-4">
-                <p className="text-muted mb-2">
-                  Total Tickets
-                </p>
-
-                <h2 className="fw-bold mb-0">
-                  {loading ? '...' : total}
-                </h2>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Ticket Section */}
-        <div className="card border-0 shadow-sm">
-
-          <div className="card-body p-4">
-
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-              <div>
-                <h4 className="fw-bold mb-1">
-                  My Support Tickets
-                </h4>
-
-                <p className="text-muted mb-0 small">
-                  View and track your submitted requests.
-                </p>
-              </div>
-            </div>
-
-            {/* Search and Filter */}
-            <form
-              onSubmit={handleSearch}
-              className="row g-3 mb-4"
-            >
-              <div className="col-md-6">
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Search by ticket title or description..."
-                  value={searchInput}
-                  onChange={(event) =>
-                    setSearchInput(event.target.value)
-                  }
+          {countsError ? (
+            <Card>
+              <ErrorState compact message={getErrorMessage(countsError, 'We couldn’t load your ticket summary.')} onRetry={reloadCounts} />
+            </Card>
+          ) : (
+            <div className={styles.tiles}>
+              {tiles.map((tile, index) => (
+                <StatTile
+                  key={tile.status}
+                  icon={tile.icon}
+                  label={tile.label}
+                  tone={tile.tone}
+                  value={counts[tile.status] ?? 0}
+                  hint={tile.hint}
+                  loading={countsLoading}
+                  highlight={tile.status === 'WAITING_ON_CUSTOMER' && waiting > 0}
+                  onClick={() => navigate(`/customer/tickets?status=${tile.status}`)}
+                  style={{ animationDelay: `${index * 50}ms` }}
                 />
-              </div>
+              ))}
+            </div>
+          )}
+        </section>
 
-              <div className="col-md-3">
-                <select
-                  className="form-select"
-                  value={status}
-                  onChange={(event) => {
-                    setStatus(event.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All Statuses</option>
-                  <option value="OPEN">Open</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="WAITING_ON_CUSTOMER">
-                    Waiting on Customer
-                  </option>
-                  <option value="RESOLVED">Resolved</option>
-                  <option value="CLOSED">Closed</option>
-                </select>
-              </div>
+        <div className={styles.homeGrid}>
+          <Card>
+            <CardHeader
+              title="Recent requests"
+              description="Your five most recent requests"
+              actions={
+                <Button to="/customer/tickets" variant="ghost" size="sm" iconRight={ArrowRight}>
+                  View all
+                </Button>
+              }
+            />
 
-              <div className="col-md-3">
-                <button
-                  type="submit"
-                  className="btn btn-primary w-100"
-                >
-                  Search Tickets
-                </button>
-              </div>
-            </form>
-
-            {/* Error */}
-            {error && (
-              <div className="alert alert-danger">
-                {error}
-              </div>
+            {recent.loading && (
+              <ul className={listStyles.customerList}>
+                {[0, 1, 2].map((index) => (
+                  <li key={index} className={styles.rowSkeleton}>
+                    <Skeleton width={96} height={20} />
+                    <Skeleton width="60%" height={16} style={{ marginTop: 10 }} />
+                    <Skeleton width="40%" height={12} style={{ marginTop: 8 }} />
+                  </li>
+                ))}
+              </ul>
             )}
 
-            {/* Loading */}
-            {loading && (
-              <div className="text-center py-5">
-                <div
-                  className="spinner-border text-primary"
-                  role="status"
-                >
-                  <span className="visually-hidden">
-                    Loading...
-                  </span>
-                </div>
-
-                <p className="text-muted mt-3">
-                  Loading your tickets...
-                </p>
-              </div>
+            {!recent.loading && recent.error && (
+              <ErrorState compact message={getErrorMessage(recent.error, 'We couldn’t load your requests.')} onRetry={recent.reload} />
             )}
 
-            {/* Empty State */}
-            {!loading && !error && tickets.length === 0 && (
-              <div className="text-center py-5">
-                <h5 className="fw-bold">
-                  No tickets found
-                </h5>
-
-                <p className="text-muted mb-0">
-                  You haven't created any matching support tickets yet.
-                </p>
-              </div>
+            {!recent.loading && !recent.error && recentItems.length === 0 && (
+              <EmptyState
+                icon={Inbox}
+                title="No requests yet"
+                description="When you contact support, your requests and their status will appear here."
+                action={
+                  <Button to="/customer/tickets/create" variant="primary" icon={Plus}>
+                    Create your first request
+                  </Button>
+                }
+              />
             )}
 
-            {/* Ticket Table */}
-            {!loading && !error && tickets.length > 0 && (
-              <>
-                <div className="table-responsive">
-                  <table className="table align-middle">
-                    <thead className="table-light">
-                      <tr>
-                        <th>Ticket</th>
-                        <th>Category</th>
-                        <th>Status</th>
-                        <th>Priority</th>
-                        <th>Created</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {tickets.map((ticket) => (
-                        <tr key={ticket.id}>
-                          <td>
-                            <Link
-                              to={`/customer/tickets/${ticket.id}`}
-                              className="fw-semibold text-decoration-none"
-                            >
-                              {ticket.title}
-                            </Link>
-
-                            <div
-                              className="text-muted small"
-                              style={{ maxWidth: '280px' }}
-                            >
-                              {ticket.description.length > 65
-                                ? `${ticket.description.substring(0, 65)}...`
-                                : ticket.description}
-                            </div>
-
-                            <small className="text-muted">
-                              ID: {ticket.id.substring(0, 8)}
-                            </small>
-                          </td>
-
-                          <td>
-                            {ticket.category_name || 'Uncategorized'}
-                          </td>
-
-                          <td>
-                            <span
-                              className={`badge ${getStatusClass(ticket.status)}`}
-                            >
-                              {ticket.status.replaceAll('_', ' ')}
-                            </span>
-                          </td>
-
-                          <td>
-                            <span
-                              className={`badge ${getPriorityClass(ticket.priority)}`}
-                            >
-                              {ticket.priority}
-                            </span>
-                          </td>
-
-                          <td>
-                            {formatDate(ticket.created_at)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Pagination */}
-                <div className="d-flex flex-column flex-md-row justify-content-between align-items-center mt-4 gap-3">
-
-                  <p className="text-muted mb-0 small">
-                    Showing {tickets.length} of {total} tickets
-                    (Page {page} of {totalPages})
-                  </p>
-
-                  <div className="d-flex gap-2">
-                    <button
-                      className="btn btn-outline-primary btn-sm"
-                      disabled={page <= 1 || loading}
-                      onClick={() => setPage((current) => current - 1)}
-                    >
-                      Previous
-                    </button>
-
-                    <button
-                      className="btn btn-outline-primary btn-sm"
-                      disabled={page >= totalPages || loading}
-                      onClick={() => setPage((current) => current + 1)}
-                    >
-                      Next
-                    </button>
-                  </div>
-
-                </div>
-              </>
+            {!recent.loading && !recent.error && recentItems.length > 0 && (
+              <ul className={listStyles.customerList}>
+                {recentItems.map((ticket) => (
+                  <CustomerTicketRow key={ticket.id} ticket={ticket} />
+                ))}
+              </ul>
             )}
+          </Card>
 
-          </div>
+          <Card as="aside" className={styles.howItWorks}>
+            <CardHeader title="How support works" />
+            <ol className={styles.steps}>
+              {STEPS.map((step, index) => {
+                const Icon = step.icon;
+                return (
+                  <li key={step.title} className={styles.step}>
+                    <span className={styles.stepIcon}>
+                      <Icon size={16} aria-hidden="true" />
+                      <span className={styles.stepNumber}>{index + 1}</span>
+                    </span>
+                    <span>
+                      <strong>{step.title}</strong>
+                      <span>{step.text}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </Card>
         </div>
-      </div>
-    </div>
+      </PageContainer>
+    </>
   );
 }
 

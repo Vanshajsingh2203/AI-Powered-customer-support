@@ -1,11 +1,19 @@
-
 import { useState } from 'react';
+import { Eye, EyeOff, LogIn, Mail } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+
+import Alert from '../components/ui/Alert';
+import Button from '../components/ui/Button';
+import { Field, Input } from '../components/ui/Field';
 import { useAuth } from '../context/AuthContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import styles from './Auth.module.css';
 
 function LoginPage() {
+  useDocumentTitle('Sign in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -13,6 +21,8 @@ function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Unchanged sign-in behaviour: role-based destination, or the page the
+  // user originally requested (state.from) when they were sent here.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -32,8 +42,7 @@ function LoginPage() {
         ADMIN: '/admin/dashboard',
       };
 
-      const destination =
-        dashboardRoutes[loggedInUser.role] || '/';
+      const destination = dashboardRoutes[loggedInUser.role] || '/';
 
       // Return to the originally requested page when possible.
       const requestedPath = location.state?.from?.pathname;
@@ -57,88 +66,69 @@ function LoginPage() {
   };
 
   return (
-    <div className="container min-vh-100 d-flex align-items-center justify-content-center py-5">
-      <div className="card shadow-sm border-0 w-100" style={{ maxWidth: '450px' }}>
-        <div className="card-body p-4 p-md-5">
-          <div className="text-center mb-4">
-            <Link
-              to="/"
-              className="text-decoration-none text-primary fw-bold fs-3"
-            >
-              SupportDesk
-            </Link>
-
-            <h2 className="fw-bold mt-4">Welcome back</h2>
-            <p className="text-muted">
-              Sign in to your account to continue.
-            </p>
-          </div>
-
-          {error && (
-            <div className="alert alert-danger" role="alert">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <label htmlFor="email" className="form-label">
-                Email address
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                className="form-control"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                autoComplete="email"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label htmlFor="password" className="form-label">
-                Password
-              </label>
-
-              <input
-                id="password"
-                type="password"
-                className="form-control"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                autoComplete="current-password"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary w-100 py-2"
-              disabled={submitting}
-            >
-              {submitting ? 'Signing in...' : 'Sign in'}
-            </button>
-          </form>
-
-          <p className="text-center text-muted mt-4 mb-0">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-decoration-none">
-              Create an account
-            </Link>
-          </p>
-
-          <div className="text-center mt-3">
-            <Link to="/" className="text-decoration-none text-muted small">
-              Back to home
-            </Link>
-          </div>
-        </div>
+    <>
+      <div className={styles.head}>
+        <h1 className={styles.title}>Welcome back</h1>
+        <p className={styles.subtitle}>Sign in to your SupportDesk account.</p>
       </div>
-    </div>
+
+      {location.state?.from && !error && (
+        <Alert tone="info" className={styles.alert}>Please sign in to continue to that page.</Alert>
+      )}
+
+      {error && (
+        <Alert tone="danger" className={styles.alert}>{error}</Alert>
+      )}
+
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <Field id="login-email" label="Email address">
+          <Input
+            id="login-email"
+            type="email"
+            icon={Mail}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            autoComplete="email"
+            autoFocus
+            placeholder="you@example.com"
+          />
+        </Field>
+
+        <Field id="login-password" label="Password">
+          <Input
+            id="login-password"
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+            autoComplete="current-password"
+            trailing={
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={showPassword ? EyeOff : Eye}
+                label={showPassword ? 'Hide password' : 'Show password'}
+                tooltipSide="bottom-end"
+                onClick={() => setShowPassword((value) => !value)}
+              />
+            }
+          />
+        </Field>
+
+        <Button type="submit" variant="primary" size="lg" fullWidth icon={LogIn} loading={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </form>
+
+      <p className={styles.switch}>
+        Don’t have an account? <Link to="/register">Create one</Link>
+      </p>
+      <p className={styles.back}>
+        <Link to="/">← Back to home</Link>
+      </p>
+    </>
   );
 }
 

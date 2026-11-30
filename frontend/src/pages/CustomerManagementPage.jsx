@@ -1,257 +1,250 @@
+import { useMemo, useState } from 'react';
+import { MoreHorizontal, Power, PowerOff, SearchX, UserRound, Users } from 'lucide-react';
 
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-
-import {
-  getCustomers,
-  updateCustomerStatus,
-} from '../api/customers';
+import { getCustomerById, getCustomers, updateCustomerStatus } from '../api/customers';
+import Avatar from '../components/ui/Avatar';
+import Badge from '../components/ui/Badge';
+import Button from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import DataTable from '../components/ui/DataTable';
+import { ConfirmDialog } from '../components/ui/Dialog';
+import Drawer from '../components/ui/Drawer';
+import { EmptyState, ErrorState } from '../components/ui/EmptyState';
+import Menu from '../components/ui/Menu';
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
+import { SkeletonText } from '../components/ui/Skeleton';
+import StatTile from '../components/ui/StatTile';
+import Tabs from '../components/ui/Tabs';
+import listStyles from '../features/tickets/TicketLists.module.css';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useResource } from '../hooks/useResource';
+import { useToast } from '../hooks/useToast';
+import PageContainer from '../layouts/PageContainer';
+import { getErrorMessage } from '../lib/errors';
+import { formatDate, formatDateTime } from '../lib/format';
+import styles from './Admin.module.css';
 
 function CustomerManagementPage() {
-  const [customers, setCustomers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  useDocumentTitle('Customers');
+  const toast = useToast();
+  const customers = useResource(getCustomers, 'customers');
+
   const [search, setSearch] = useState('');
-  const [updatingCustomerId, setUpdatingCustomerId] = useState(null);
-  const [success, setSuccess] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [toggleTarget, setToggleTarget] = useState(null);
+  const [toggling, setToggling] = useState(false);
+  const [profileId, setProfileId] = useState(null);
 
-  const loadCustomers = async () => {
+  const list = useMemo(() => (Array.isArray(customers.data) ? customers.data : []), [customers.data]);
+  const activeCount = list.filter((customer) => customer.is_active).length;
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return list.filter((customer) => {
+      if (statusFilter === 'active' && !customer.is_active) return false;
+      if (statusFilter === 'inactive' && customer.is_active) return false;
+      return !term || customer.full_name.toLowerCase().includes(term) || customer.email.toLowerCase().includes(term);
+    });
+  }, [list, search, statusFilter]);
+
+  const handleToggle = async () => {
+    const customer = toggleTarget;
+    const next = !customer.is_active;
+    setToggling(true);
     try {
-      setLoading(true);
-      setError('');
-
-      const data = await getCustomers();
-      setCustomers(data);
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        'Unable to load customers.'
-      );
+      const updated = await updateCustomerStatus(customer.id, next);
+      customers.setData((current) => (current || []).map((item) => (item.id === customer.id ? { ...item, ...updated } : item)));
+      toast.success(next ? `${customer.full_name} activated` : `${customer.full_name} deactivated`, {
+        description: next ? 'They can sign in again.' : 'They can no longer sign in.',
+      });
+      setToggleTarget(null);
+    } catch (error) {
+      toast.error(`Unable to ${next ? 'activate' : 'deactivate'} customer`, { description: getErrorMessage(error) });
     } finally {
-      setLoading(false);
+      setToggling(false);
     }
   };
-
-  useEffect(() => {
-    loadCustomers();
-  }, []);
-
-  const handleToggleStatus = async (customer) => {
-    const newStatus = !customer.is_active;
-
-    const action = newStatus ? 'activate' : 'deactivate';
-
-    const confirmed = window.confirm(
-      `Are you sure you want to ${action} ${customer.full_name}?`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setUpdatingCustomerId(customer.id);
-      setError('');
-      setSuccess('');
-
-      await updateCustomerStatus(customer.id, newStatus);
-
-      setSuccess(
-        `Customer ${action}d successfully.`
-      );
-
-      await loadCustomers();
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        `Unable to ${action} customer.`
-      );
-    } finally {
-      setUpdatingCustomerId(null);
-    }
-  };
-
-  const filteredCustomers = customers.filter((customer) => {
-    const searchTerm = search.toLowerCase();
-
-    return (
-      customer.full_name.toLowerCase().includes(searchTerm) ||
-      customer.email.toLowerCase().includes(searchTerm)
-    );
-  });
-
-  if (loading) {
-    return (
-      <div className="container mt-5 text-center">
-        <div className="spinner-border" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-        <p className="mt-2">Loading customers...</p>
-      </div>
-    );
-  }
 
   return (
-    <div className="container-fluid py-4">
+    <PageContainer width="wide">
+      <PageHeader title="Customers" description="Everyone who has registered for support. Manage their access here." />
 
-      <div className="d-flex justify-content-between align-items-center mb-4">
+      <div className={styles.miniStats}>
+        <StatTile icon={Users} label="Total customers" value={list.length} loading={customers.loading} tone="accent" onClick={() => setStatusFilter('all')} />
+        <StatTile icon={Power} label="Active" value={activeCount} loading={customers.loading} tone="success" onClick={() => setStatusFilter('active')} style={{ animationDelay: '50ms' }} />
+        <StatTile icon={PowerOff} label="Inactive" value={list.length - activeCount} loading={customers.loading} onClick={() => setStatusFilter('inactive')} style={{ animationDelay: '100ms' }} />
+      </div>
+
+      <Card>
+        <div className={listStyles.toolbar}>
+          <SearchInput value={search} onSearch={setSearch} delay={150} placeholder="Search by name or email" label="Search customers" />
+          <Tabs
+            variant="segmented"
+            label="Filter by account status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            items={[
+              { value: 'all', label: 'All' },
+              { value: 'active', label: 'Active' },
+              { value: 'inactive', label: 'Inactive' },
+            ]}
+          />
+        </div>
+
+        {customers.error ? (
+          <ErrorState message={getErrorMessage(customers.error, 'Unable to load customers.')} onRetry={customers.reload} />
+        ) : (
+          <DataTable
+            loading={customers.loading}
+            rows={filtered}
+            caption="Customers"
+            onRowClick={(customer) => setProfileId(customer.id)}
+            empty={
+              search || statusFilter !== 'all' ? (
+                <EmptyState
+                  icon={SearchX}
+                  title="No customers match"
+                  action={<Button onClick={() => { setSearch(''); setStatusFilter('all'); }}>Clear filters</Button>}
+                />
+              ) : (
+                <EmptyState icon={Users} title="No customers yet" description="Customers appear here once they register." />
+              )
+            }
+            columns={[
+              {
+                key: 'name',
+                header: 'Customer',
+                render: (customer) => (
+                  <button type="button" className={styles.personButton} onClick={() => setProfileId(customer.id)}>
+                    <Avatar name={customer.full_name} size={32} />
+                    <span className={styles.personText}>
+                      <strong>{customer.full_name}</strong>
+                      <span>{customer.email}</span>
+                    </span>
+                  </button>
+                ),
+              },
+              {
+                key: 'status',
+                header: 'Status',
+                width: 120,
+                render: (customer) => (
+                  <Badge tone={customer.is_active ? 'success' : 'neutral'} dot>{customer.is_active ? 'Active' : 'Inactive'}</Badge>
+                ),
+              },
+              {
+                key: 'joined',
+                header: 'Registered',
+                width: 140,
+                hideBelow: 'lg',
+                render: (customer) => <span className={listStyles.time}>{formatDate(customer.created_at)}</span>,
+              },
+              {
+                key: 'actions',
+                header: <span className="visually-hidden">Actions</span>,
+                width: 60,
+                align: 'right',
+                render: (customer) => <CustomerActions customer={customer} onView={(item) => setProfileId(item.id)} onToggle={setToggleTarget} />,
+              },
+            ]}
+            renderCard={(customer) => (
+              <div className={styles.personCard}>
+                <Avatar name={customer.full_name} size={36} />
+                <span className={styles.personText}>
+                  <strong>{customer.full_name}</strong>
+                  <span>{customer.email}</span>
+                  <span className={styles.personCardMeta}>
+                    <Badge tone={customer.is_active ? 'success' : 'neutral'} dot size="sm">{customer.is_active ? 'Active' : 'Inactive'}</Badge>
+                    <span>Since {formatDate(customer.created_at)}</span>
+                  </span>
+                </span>
+                <CustomerActions customer={customer} onView={(item) => setProfileId(item.id)} onToggle={setToggleTarget} />
+              </div>
+            )}
+          />
+        )}
+      </Card>
+
+      <ConfirmDialog
+        open={Boolean(toggleTarget)}
+        onCancel={() => setToggleTarget(null)}
+        onConfirm={handleToggle}
+        loading={toggling}
+        icon={toggleTarget?.is_active ? PowerOff : Power}
+        tone={toggleTarget?.is_active ? 'danger' : 'primary'}
+        title={toggleTarget?.is_active ? `Deactivate ${toggleTarget?.full_name}?` : `Activate ${toggleTarget?.full_name}?`}
+        description={
+          toggleTarget?.is_active
+            ? 'They won’t be able to sign in or use the help center. Their existing tickets are kept.'
+            : 'They will be able to sign in and contact support again.'
+        }
+        confirmLabel={toggleTarget?.is_active ? 'Deactivate customer' : 'Activate customer'}
+      />
+
+      <Drawer open={Boolean(profileId)} onClose={() => setProfileId(null)} title="Customer profile" width={440}>
+        {profileId && <CustomerProfile customerId={profileId} onToggle={setToggleTarget} list={list} />}
+      </Drawer>
+    </PageContainer>
+  );
+}
+
+function CustomerActions({ customer, onView, onToggle }) {
+  return (
+    <Menu
+      label={`Actions for ${customer.full_name}`}
+      items={[
+        { key: 'view', label: 'View profile', icon: UserRound, onSelect: () => onView(customer) },
+        { key: 'divider', divider: true },
+        customer.is_active
+          ? { key: 'deactivate', label: 'Deactivate', icon: PowerOff, danger: true, onSelect: () => onToggle(customer) }
+          : { key: 'activate', label: 'Activate', icon: Power, onSelect: () => onToggle(customer) },
+      ]}
+      trigger={(props) => (
+        <Button {...props} variant="ghost" size="sm" iconOnly icon={MoreHorizontal} label={`Actions for ${customer.full_name}`} tooltipSide="bottom-end" />
+      )}
+    />
+  );
+}
+
+// Loads the latest profile from the API; account status follows the list
+// so a change made in this session shows immediately.
+function CustomerProfile({ customerId, onToggle, list }) {
+  const { data, loading, error, reload } = useResource(() => getCustomerById(customerId), customerId);
+  const fromList = list.find((item) => item.id === customerId);
+  const customer = data ? { ...data, ...(fromList ? { is_active: fromList.is_active } : {}) } : fromList;
+
+  if (loading && !customer) return <SkeletonText lines={6} />;
+  if (error && !customer) return <ErrorState compact message={getErrorMessage(error)} onRetry={reload} />;
+
+  return (
+    <div className={styles.profile}>
+      <div className={styles.profileHead}>
+        <Avatar name={customer.full_name} size={56} />
         <div>
-          <h2>Customer Management</h2>
-          <p className="text-muted mb-0">
-            View and manage registered customer accounts.
-          </p>
+          <h3>{customer.full_name}</h3>
+          <a href={`mailto:${customer.email}`}>{customer.email}</a>
+          <div className={styles.profileBadges}>
+            <Badge tone="subtle">Customer</Badge>
+            <Badge tone={customer.is_active ? 'success' : 'neutral'} dot>{customer.is_active ? 'Active' : 'Inactive'}</Badge>
+          </div>
         </div>
+      </div>
 
-        <Link
-          to="/admin/dashboard"
-          className="btn btn-outline-secondary"
+      <dl className={styles.profileFacts}>
+        <div><dt>Registered</dt><dd>{formatDateTime(customer.created_at)}</dd></div>
+        <div><dt>Account</dt><dd>{customer.is_active ? 'Can sign in' : 'Sign-in blocked'}</dd></div>
+      </dl>
+
+      <div className={styles.profileActions}>
+        <Button
+          variant={customer.is_active ? 'dangerGhost' : 'primary'}
+          icon={customer.is_active ? PowerOff : Power}
+          onClick={() => onToggle(customer)}
         >
-          Back to Dashboard
-        </Link>
+          {customer.is_active ? 'Deactivate customer' : 'Activate customer'}
+        </Button>
       </div>
-
-      {error && (
-        <div className="alert alert-danger">
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="alert alert-success">
-          {success}
-        </div>
-      )}
-
-      <div className="row mb-4">
-        <div className="col-md-4">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h6 className="text-muted">Total Customers</h6>
-              <h3>{customers.length}</h3>
-            </div>
-          </div>
-        </div>
-
-        <div className="col-md-4">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h6 className="text-muted">Active Customers</h6>
-              <h3>
-                {customers.filter((c) => c.is_active).length}
-              </h3>
-            </div>
-          </div>
-        </div>
-
-        <div className="col-md-4">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h6 className="text-muted">Inactive Customers</h6>
-              <h3>
-                {customers.filter((c) => !c.is_active).length}
-              </h3>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card shadow-sm">
-        <div className="card-body">
-
-          <div className="mb-3">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Search by customer name or email..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-
-          <div className="table-responsive">
-            <table className="table table-hover align-middle">
-
-              <thead className="table-light">
-                <tr>
-                  <th>Customer</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Registered On</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredCustomers.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="text-center py-4">
-                      No customers found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredCustomers.map((customer) => (
-                    <tr key={customer.id}>
-                      <td>{customer.full_name}</td>
-
-                      <td>{customer.email}</td>
-
-                      <td>
-                        <span className="badge bg-secondary">
-                          {customer.role}
-                        </span>
-                      </td>
-
-                      <td>
-                        <span
-                          className={`badge ${
-                            customer.is_active
-                              ? 'bg-success'
-                              : 'bg-danger'
-                          }`}
-                        >
-                          {customer.is_active
-                            ? 'Active'
-                            : 'Inactive'}
-                        </span>
-                      </td>
-
-                      <td>
-                        {new Date(
-                          customer.created_at
-                        ).toLocaleDateString()}
-                      </td>
-
-                      <td>
-                        <button
-                          className={`btn btn-sm ${
-                            customer.is_active
-                              ? 'btn-danger'
-                              : 'btn-success'
-                          }`}
-                          disabled={
-                            updatingCustomerId === customer.id
-                          }
-                          onClick={() =>
-                            handleToggleStatus(customer)
-                          }
-                        >
-                          {updatingCustomerId === customer.id
-                            ? 'Updating...'
-                            : customer.is_active
-                              ? 'Deactivate'
-                              : 'Activate'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-
-            </table>
-          </div>
-
-        </div>
-      </div>
-
     </div>
   );
 }

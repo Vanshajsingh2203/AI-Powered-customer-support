@@ -1,0 +1,247 @@
+/* ---------- Stacked bar ---------- */
+
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.barTrack {
+  display: flex;
+  gap: 2px; /* surface gap between segments */
+  height: 24px;
+}
+
+.segment {
+  position: relative;
+  min-width: 6px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transform-origin: left;
+  animation: grow-x 700ms var(--easing-out) both;
+  transition: opacity var(--duration-fast), filter var(--duration-fast);
+}
+
+.segment:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.segment:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.segment:only-child {
+  border-radius: 4px;
+}
+
+.segment:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.segmentDim {
+  opacity: 0.35;
+}
+
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  color: #fafafa;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+  background: #18181b;
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  transform: translateX(-50%);
+  animation: ui-fade-in var(--duration-fast);
+}
+
+.tooltip span {
+  color: #d4d4d8;
+  font-variant-numeric: tabular-nums;
+}
+
+.emptyBar {
+  display: grid;
+  height: 24px;
+  place-items: center;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border-radius: 4px;
+}
+
+/* Legend doubles as the data table: label, count and share. */
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.legendItem:hover,
+.legendActive {
+  background: var(--color-surface-subtle);
+}
+
+.legendItem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.legendSwatch {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legendLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legendValue {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.legendPercent {
+  width: 38px;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+/* ---------- Bar list ---------- */
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barList > li {
+  animation: ui-rise-in var(--duration-slow) var(--easing-out) both;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.barRowClickable {
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.barRowClickable:hover {
+  background: var(--color-surface-subtle);
+}
+
+.barRowClickable:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.barLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.barArea {
+  position: relative;
+  height: 14px;
+  background: var(--color-surface-subtle);
+  border-radius: 0 4px 4px 0;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  transform-origin: left;
+  animation: grow-x 700ms var(--easing-out) both;
+}
+
+.barValue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.barHint {
+  font-size: 11px;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 575.98px) {
+  .barRow {
+    grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) 56px;
+    gap: var(--space-2);
+  }
+}

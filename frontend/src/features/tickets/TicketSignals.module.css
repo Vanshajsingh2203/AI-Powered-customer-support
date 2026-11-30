@@ -1,0 +1,88 @@
+/* ---------- Status ---------- */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 9px 0 8px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.sm {
+  height: 20px;
+  padding: 0 7px 0 6px;
+  font-size: 11px;
+}
+
+.lg {
+  height: 28px;
+  padding: 0 12px 0 10px;
+  font-size: var(--font-size-sm);
+}
+
+.statusDot {
+  position: relative;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--dot);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 18%, transparent);
+}
+
+/* Waiting on customer gently pulses to draw attention. */
+.status[data-status='WAITING_ON_CUSTOMER'] .statusDot::after {
+  position: absolute;
+  inset: -3px;
+  content: '';
+  border: 1.5px solid var(--dot);
+  border-radius: 50%;
+  opacity: 0;
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  70%, 100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* ---------- Priority ---------- */
+
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.high {
+  color: var(--color-warning);
+}
+
+.urgent {
+  font-weight: var(--font-weight-semibold);
+  color: var(--priority-urgent);
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+}
+
+.bar {
+  width: 3px;
+  background: var(--color-border-strong);
+  border-radius: 1px;
+}
