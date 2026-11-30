@@ -4,6 +4,7 @@ import { Lock, MessageSquareReply, Send, Sparkles, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Kbd from '../../components/ui/Kbd';
 import { Textarea } from '../../components/ui/Field';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cx } from '../../lib/cx';
 import styles from './Conversation.module.css';
 
@@ -37,6 +38,8 @@ function Composer({
   submitLabel,
 }) {
   const textareaId = useId();
+  // Phones start with a one-line box (it grows while typing) to leave room for messages.
+  const isPhone = useMediaQuery('(max-width: 575.98px)');
   const isNote = allowNotes && mode === 'note';
   const canSend = value.trim().length > 0 && !sending && !disabled;
 
@@ -109,7 +112,7 @@ function Composer({
         ref={textareaRef}
         autoGrow
         maxHeight={260}
-        rows={3}
+        rows={isPhone ? 1 : 3}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
