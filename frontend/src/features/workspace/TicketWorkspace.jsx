@@ -343,7 +343,14 @@ function TicketWorkspace({ role }) {
   );
 
   return (
-    <div className={cx(styles.workspace, showQueue && styles.withQueue, !isWide && styles.stacked)}>
+    <div
+      className={cx(
+        styles.workspace,
+        showQueue && styles.withQueue,
+        !isWide && styles.stacked,
+        !isWide && mobilePane === 'conversation' && styles.stackedConversation
+      )}
+    >
       {showQueue && <QueuePane role={role} activeId={ticket.id} />}
 
       <section className={styles.main} aria-label="Ticket">

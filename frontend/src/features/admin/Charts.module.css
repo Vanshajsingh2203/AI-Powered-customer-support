@@ -90,7 +90,7 @@
 /* Legend doubles as the data table: label, count and share. */
 .legend {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 2px var(--space-4);
   margin: 0;
   padding: 0;
@@ -102,10 +102,11 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 34px;
-  padding: 0 8px;
+  min-height: 34px;
+  padding: 6px 8px;
   font: inherit;
   font-size: var(--font-size-sm);
+  line-height: 1.3;
   color: var(--color-text);
   text-align: left;
   background: none;
@@ -135,9 +136,8 @@
 .legendLabel {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Wrap long names (e.g. "Waiting on customer") instead of cutting them off. */
+  overflow-wrap: anywhere;
 }
 
 .legendValue {

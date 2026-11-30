@@ -563,3 +563,10 @@
     display: none;
   }
 }
+
+/* Phones: a compact one-line composer that grows with the text. */
+@media (max-width: 575.98px) {
+  .composerInput {
+    min-height: 44px;
+  }
+}

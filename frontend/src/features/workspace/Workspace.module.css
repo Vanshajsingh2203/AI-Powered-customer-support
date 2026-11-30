@@ -441,6 +441,38 @@
   padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
 }
 
+/* Conversation tab on phones/tablets: fill the screen like a chat app.
+   Header on top, composer at the bottom, messages fill the space between,
+   so the newest message always sits just above the composer (nothing is
+   hidden behind it and there is only one scroll area). */
+.stackedConversation {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--topbar-height));
+  height: calc(100dvh - var(--topbar-height));
+  min-height: 460px;
+}
+
+.stackedConversation .main,
+.stackedConversation .mobilePane {
+  flex: 1;
+  min-height: 0;
+}
+
+.stackedConversation .conversation {
+  min-height: 0;
+}
+
+.stackedConversation .feedScroller {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.stackedConversation .composerDock {
+  position: static;
+}
+
 .closedHint {
   display: flex;
   align-items: center;
@@ -751,7 +783,18 @@
   }
 
   .feedToolbar {
-    padding: var(--space-2) var(--space-4);
+    padding: 6px var(--space-4);
+  }
+
+  /* Customer and category are also on the original request and in Details,
+     so phones skip this row to give the conversation more height. */
+  .headerMeta {
+    display: none;
+  }
+
+  .headerControls,
+  .mobileTabs {
+    margin-top: var(--space-2);
   }
 
   .originalRequest {
