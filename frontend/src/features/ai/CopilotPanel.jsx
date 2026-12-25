@@ -1,16 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  BookOpenCheck,
   Check,
   ChevronDown,
   Copy,
   CornerDownLeft,
   FileText,
+  Info,
   MessageSquareQuote,
   RotateCw,
   Sparkles,
 } from 'lucide-react';
 
+import { getTicketResolutionStatus } from '../../api/aiResolution';
+import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { SkeletonText } from '../../components/ui/Skeleton';
 import { copyText } from '../../lib/clipboard';
@@ -20,11 +24,12 @@ import { cx } from '../../lib/cx';
 import styles from './Copilot.module.css';
 
 /**
- * AI Copilot: conversation summary and suggested reply.
+ * AI Copilot: conversation summary, suggested reply, and the knowledge-base
+ * resolution assistant.
  * Violet marks everything here as AI-generated. A suggested reply can only
  * be inserted into the composer — sending is always the agent's decision.
  */
-function CopilotPanel({ summary, reply, onGenerateSummary, onGenerateReply, onInsertReply }) {
+function CopilotPanel({ summary, reply, resolution, onGenerateSummary, onGenerateReply, onGenerateResolution, onInsertReply }) {
   return (
     <div className={styles.panel}>
       <div className={styles.intro}>
@@ -37,6 +42,7 @@ function CopilotPanel({ summary, reply, onGenerateSummary, onGenerateReply, onIn
 
       <SummaryCard state={summary} onGenerate={onGenerateSummary} />
       <ReplyCard state={reply} onGenerate={onGenerateReply} onInsert={onInsertReply} />
+      {resolution && <ResolveCard state={resolution} onGenerate={onGenerateResolution} onInsert={onInsertReply} />}
     </div>
   );
 }
@@ -260,6 +266,127 @@ function ReplyCard({ state, onGenerate, onInsert }) {
           <Button variant="aiSolid" icon={CornerDownLeft} fullWidth onClick={() => onInsert(data.suggested_reply)}>
             Insert into composer
           </Button>
+        </div>
+      )}
+    </AICardShell>
+  );
+}
+
+const OUTCOMES = {
+  ANSWERED_FROM_KNOWLEDGE_BASE: { label: 'Answered from help articles', tone: 'success' },
+  NEEDS_CUSTOMER_DETAILS: { label: 'Needs more details', tone: 'warning' },
+  ESCALATE: { label: 'Escalate', tone: 'danger' },
+  NO_MATCHING_ARTICLE: { label: 'No matching article', tone: 'neutral' },
+};
+
+function pagesLabel({ page_start: start, page_end: end }) {
+  return start === end ? `p. ${start}` : `pp. ${start}–${end}`;
+}
+
+/**
+ * Runs the LangGraph resolution workflow: read the ticket, search the
+ * knowledge base, draft a checked reply (or advise asking for details /
+ * escalating). Sources are for the agent only; the draft never contains them.
+ */
+function ResolveCard({ state, onGenerate, onInsert }) {
+  const { data, loading, error, generatedAt } = state;
+  const [showSteps, setShowSteps] = useState(false);
+  const [availability, setAvailability] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    getTicketResolutionStatus()
+      .then((status) => { if (active) setAvailability(status); })
+      .catch(() => { if (active) setAvailability({ enabled: true }); }); // let the run itself report problems
+    return () => { active = false; };
+  }, []);
+
+  const disabled = availability && !availability.enabled;
+  const outcome = data && (OUTCOMES[data.outcome] || OUTCOMES.NO_MATCHING_ARTICLE);
+
+  return (
+    <AICardShell
+      icon={BookOpenCheck}
+      title="Resolve with knowledge base"
+      description="Searches published help articles · never sent automatically"
+      footer={
+        data && !loading && (
+          <>
+            <span className={styles.generated}>Generated {formatRelative(generatedAt)}</span>
+            <div className={styles.footerActions}>
+              {data.draft_reply && <CopyButton text={data.draft_reply} />}
+              <Button size="sm" variant="ghost" icon={RotateCw} onClick={onGenerate}>Run again</Button>
+            </div>
+          </>
+        )
+      }
+    >
+      {loading && <LoadingBlock text="Reading the ticket and searching help articles…" />}
+      {!loading && error && <ErrorBlock message={aiErrorMessage(error, 'Unable to run the resolution assistant right now.')} onRetry={onGenerate} />}
+      {!loading && !error && !data && (
+        <div className={styles.idle}>
+          {disabled ? (
+            <p>{availability.message || 'The resolution assistant is not available right now.'}</p>
+          ) : (
+            <>
+              <p>Find an answer in the help articles and draft a reply with checked facts. You review and send it.</p>
+              <Button variant="ai" icon={Sparkles} onClick={onGenerate} disabled={!availability}>Find an answer</Button>
+            </>
+          )}
+        </div>
+      )}
+      {!loading && !error && data && (
+        <div className={styles.reply}>
+          <div><Badge tone={outcome.tone}>{outcome.label}</Badge></div>
+          <SummarySection title="Issue" text={data.issue_summary} />
+          <div className={styles.agentNote}>
+            <Info size={14} aria-hidden="true" />
+            <p>{data.agent_note}</p>
+          </div>
+          {data.draft_reply && (
+            <>
+              <blockquote className={styles.replyText}>{data.draft_reply}</blockquote>
+              <Button variant="aiSolid" icon={CornerDownLeft} fullWidth onClick={() => onInsert(data.draft_reply)}>
+                Insert into composer
+              </Button>
+            </>
+          )}
+          {data.citations?.length > 0 && (
+            <div className={styles.section}>
+              <h4>Sources · only you see these</h4>
+              <ol className={styles.sources}>
+                {data.citations.map((citation) => (
+                  <li key={citation.chunk_id}>
+                    <span className={styles.sourceTitle}>[S{citation.source_number}] {citation.document_title}</span>
+                    <span className={styles.sourcePages}> · {pagesLabel(citation)}</span>
+                    <p className={styles.sourceExcerpt}>{citation.excerpt}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {data.steps?.length > 0 && (
+            <div className={styles.reasoning}>
+              <button
+                type="button"
+                className={styles.reasoningToggle}
+                aria-expanded={showSteps}
+                onClick={() => setShowSteps((open) => !open)}
+              >
+                <ChevronDown size={14} aria-hidden="true" className={cx(styles.chevron, showSteps && styles.chevronOpen)} />
+                How it got here ({data.steps.length} steps)
+              </button>
+              {showSteps && (
+                <ol className={styles.steps}>
+                  {data.steps.map((step, index) => (
+                    <li key={`${index}-${step.name}`}>
+                      <span className={styles.stepLabel}>{step.label}</span> — {step.detail}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          )}
         </div>
       )}
     </AICardShell>

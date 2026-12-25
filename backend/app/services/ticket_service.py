@@ -24,11 +24,9 @@ class TicketService:
 ) -> Ticket:
 
         category = None
-        priority = "MEDIUM"
-        classification_result = None
 
         if ticket_data.category_id is not None:
-            # Customer-provided category — validate and use it, skip AI classification.
+            # Customer-provided category: validate and use it (no AI needed).
             result = await db.execute(
                 select(Category).where(
                     Category.id == ticket_data.category_id
@@ -39,63 +37,23 @@ class TicketService:
 
             if category is None:
                 raise ValueError("Invalid category ID")
-        else:
-            # AI classification when the customer did not select a category.
-            try:
-                # Retrieve active categories from the database.
-                db_categories = await category_service.get_categories(db)
-                available_categories = [c.name for c in db_categories]
 
-                if available_categories:
-                    classification = await classify_ticket(
-                        title=ticket_data.title,
-                        description=ticket_data.description,
-                        available_categories=available_categories,
-                    )
-
-                    # Map returned category name to Category database record.
-                    category_result = await db.execute(
-                        select(Category).where(
-                            func.lower(Category.name) == classification.category.lower()
-                        )
-                    )
-                    category = category_result.scalar_one_or_none()
-
-                    # Use AI-classified priority.
-                    priority = classification.priority
-
-                    # Keep the classification result for persistence after ticket flush.
-                    classification_result = classification
-
-            except Exception as exc:
-                # AI failure must not prevent ticket creation.
-                logger.error("AI classification failed: %s", type(exc).__name__)
-                # priority remains "MEDIUM", category remains None.
-
+        # Without a customer category, the ticket starts as MEDIUM and
+        # uncategorised; AI classification fills these in afterwards in the
+        # background (classify_ticket_in_background), so the customer never
+        # waits for the AI.
         new_ticket = Ticket(
             title=ticket_data.title,
             description=ticket_data.description,
             customer_id=current_user.id,
             category_id=category.id if category else None,
-            priority=priority,
+            priority="MEDIUM",
             status="OPEN",
         )
 
         db.add(new_ticket)
 
         await db.flush()
-
-        # Persist AI classification details if AI succeeded.
-        if classification_result is not None:
-            ai_classification = TicketAIClassification(
-                ticket_id=new_ticket.id,
-                sentiment=classification_result.sentiment,
-                confidence=classification_result.confidence,
-                reasoning=classification_result.reasoning,
-            )
-            db.add(ai_classification)
-
-            await db.flush()
 
         return new_ticket
     
@@ -409,3 +367,78 @@ class TicketService:
         )
 
         return result.scalar_one_or_none()
+
+
+async def classify_ticket_in_background(ticket_id: UUID, *, session_factory) -> None:
+    """
+    Background job: AI-classify a new ticket and fill in what is still unset.
+
+    1. Read the ticket and the category names, then close the session, so
+       no database connection is held while the AI works.
+    2. Ask the AI for category, priority and sentiment.
+    3. In a new session, lock the ticket and apply the result only to
+       fields nobody has changed in the meantime: the category only if it
+       is still empty, the priority only if it still has the value it had
+       in step 1. A change made by an agent or admin always wins.
+
+    Any AI failure leaves the ticket as it is (MEDIUM, uncategorised).
+    """
+    async with session_factory() as db:
+        ticket = await db.get(Ticket, ticket_id)
+        if ticket is None or ticket.category_id is not None:
+            return
+        title, description, priority_before = ticket.title, ticket.description, ticket.priority
+        categories = [c.name for c in await category_service.get_categories(db)]
+
+    if not categories:
+        return
+
+    try:
+        classification = await classify_ticket(
+            title=title,
+            description=description,
+            available_categories=categories,
+        )
+    except Exception as exc:
+        # Never log ticket text: it is customer data.
+        logger.error("AI classification failed for ticket %s: %s", ticket_id, type(exc).__name__)
+        return
+
+    async with session_factory() as db:
+        ticket = (
+            await db.execute(select(Ticket).where(Ticket.id == ticket_id).with_for_update())
+        ).scalar_one_or_none()
+        if ticket is None:
+            return
+
+        changed = []
+        if ticket.category_id is None:
+            category = (
+                await db.execute(
+                    select(Category).where(func.lower(Category.name) == classification.category.lower())
+                )
+            ).scalar_one_or_none()
+            if category is not None:
+                ticket.category_id = category.id
+                changed.append("category")
+        if ticket.priority == priority_before and classification.priority != ticket.priority:
+            ticket.priority = classification.priority
+            changed.append("priority")
+        if changed:
+            ticket.updated_at = datetime.now(timezone.utc)
+
+        existing = (
+            await db.execute(select(TicketAIClassification).where(TicketAIClassification.ticket_id == ticket_id))
+        ).scalar_one_or_none()
+        if existing is None:
+            db.add(
+                TicketAIClassification(
+                    ticket_id=ticket_id,
+                    sentiment=classification.sentiment,
+                    confidence=classification.confidence,
+                    reasoning=classification.reasoning,
+                )
+            )
+
+        await db.commit()
+        logger.info("AI classification applied to ticket %s (updated: %s)", ticket_id, ", ".join(changed) or "nothing")

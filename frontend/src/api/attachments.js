@@ -24,3 +24,29 @@ export const uploadTicketAttachment = async (ticketId, file, onProgress) => {
 
   return response.data;
 };
+
+// List the files attached to a ticket (same access rules as the ticket).
+// Returns [{ id, file_name, content_type, file_size, uploader_name, uploader_role, created_at, ... }].
+export const getTicketAttachments = async (ticketId) => {
+  const response = await api.get(`/tickets/${ticketId}/attachments`);
+  return response.data;
+};
+
+// Download one attachment and hand it to the browser as a file.
+// A plain <a href> cannot send the login token, so the file is fetched
+// with axios (which adds it) and saved through a temporary object URL.
+export const downloadTicketAttachment = async (ticketId, attachment) => {
+  const response = await api.get(`/tickets/${ticketId}/attachments/${attachment.id}/download`, {
+    responseType: 'blob',
+    timeout: UPLOAD_TIMEOUT_MS,
+  });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = attachment.file_name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Give the browser a moment to start the download before releasing it.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+};

@@ -71,3 +71,23 @@ api_router.include_router(
     websockets.router, 
     prefix="/ws", 
     tags=["WebSockets"])
+from app.api.v1.endpoints import knowledge
+api_router.include_router(
+    knowledge.router,
+    prefix="/admin/knowledge",
+    tags=["Admin Knowledge Base"],
+)
+
+from app.api.v1.endpoints import ai_knowledge
+api_router.include_router(
+    ai_knowledge.router,
+    prefix="/ai/knowledge",
+    tags=["AI Knowledge Assistant"],
+)
+
+from app.api.v1.endpoints import ai_resolution
+api_router.include_router(
+    ai_resolution.router,
+    prefix="/ai/ticket-resolution",
+    tags=["AI Ticket Resolution"],
+)

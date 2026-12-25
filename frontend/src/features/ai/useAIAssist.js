@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { resolveTicketWithKnowledgeBase } from '../../api/aiResolution';
 import { getTicketSuggestedReply, getTicketSummary } from '../../api/tickets';
 
 const IDLE = { data: null, loading: false, error: null, generatedAt: null };
 
 /**
- * State for the two AI Copilot actions on a ticket. Both use the existing
- * endpoints (and their 70 s timeouts). Nothing here ever sends a message:
+ * State for the three AI Copilot actions on a ticket: summary, suggested
+ * reply, and the knowledge-base resolution workflow. Nothing here ever sends a message:
  * a suggested reply only becomes a message if the agent inserts it into
  * the composer and presses Send.
  */
 export function useAIAssist(ticketId) {
   const [summary, setSummary] = useState(IDLE);
   const [reply, setReply] = useState(IDLE);
+  const [resolution, setResolution] = useState(IDLE);
   const [lastTicketId, setLastTicketId] = useState(ticketId);
   const currentTicketRef = useRef(ticketId);
 
@@ -25,6 +27,7 @@ export function useAIAssist(ticketId) {
     setLastTicketId(ticketId);
     setSummary(IDLE);
     setReply(IDLE);
+    setResolution(IDLE);
   }
 
   const run = async (request, setState) => {
@@ -46,5 +49,7 @@ export function useAIAssist(ticketId) {
   const generateSummary = useCallback(() => run(getTicketSummary, setSummary), [ticketId]); // eslint-disable-line react-hooks/exhaustive-deps
   const generateReply = useCallback(() => run(getTicketSuggestedReply, setReply), [ticketId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { summary, reply, generateSummary, generateReply };
+  const generateResolution = useCallback(() => run(resolveTicketWithKnowledgeBase, setResolution), [ticketId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { summary, reply, resolution, generateSummary, generateReply, generateResolution };
 }

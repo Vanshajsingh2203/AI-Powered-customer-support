@@ -72,6 +72,25 @@ async def test_ticket_list_pagination(client, user_factory, auth_headers):
 
 
 
+async def stored_ticket(db_session, ticket_id):
+    """The ticket as saved now (after background AI classification ran)."""
+    from sqlalchemy import select
+
+    from app.models.ticket import Ticket
+
+    # populate_existing re-reads just this ticket from the database.
+    result = await db_session.execute(
+        select(Ticket).where(Ticket.id == ticket_id).execution_options(populate_existing=True)
+    )
+    return result.scalar_one()
+
+
+def assert_answered_without_waiting_for_ai(ticket):
+    """Ticket creation no longer waits for AI: the response has the defaults."""
+    assert ticket["priority"] == "MEDIUM"
+    assert ticket["category_id"] is None
+
+
 @pytest.mark.asyncio
 async def test_ticket_creation_with_ai_classification(
     client, user_factory, auth_headers, db_session
@@ -118,8 +137,10 @@ async def test_ticket_creation_with_ai_classification(
 
     assert response.status_code == 201, response.text
     ticket = response.json()
-    assert ticket["category_id"] == str(cat_billing.id)
-    assert ticket["priority"] == "HIGH"
+    assert_answered_without_waiting_for_ai(ticket)
+    saved = await stored_ticket(db_session, ticket["id"])
+    assert saved.category_id == cat_billing.id
+    assert saved.priority == "HIGH"
 
     mock_classify.assert_called_once()
     call_kwargs = mock_classify.call_args[1]
@@ -280,8 +301,10 @@ async def test_ticket_creation_ai_category_case_insensitive_mapping(
 
     assert response.status_code == 201, response.text
     ticket = response.json()
-    assert ticket["category_id"] == str(cat.id)
-    assert ticket["priority"] == "URGENT"
+    assert_answered_without_waiting_for_ai(ticket)
+    saved = await stored_ticket(db_session, ticket["id"])
+    assert saved.category_id == cat.id
+    assert saved.priority == "URGENT"
 
 
 @pytest.mark.asyncio
@@ -332,8 +355,10 @@ async def test_ticket_creation_ai_persists_classification_record(
 
     assert response.status_code == 201, response.text
     ticket = response.json()
-    assert ticket["category_id"] is not None
-    assert ticket["priority"] == "HIGH"
+    assert_answered_without_waiting_for_ai(ticket)
+    saved = await stored_ticket(db_session, ticket["id"])
+    assert saved.category_id is not None
+    assert saved.priority == "HIGH"
 
     # Verify classification record was persisted.
     result = await db_session.execute(
@@ -454,8 +479,10 @@ async def test_ticket_creation_ai_then_auto_assignment_still_works(
 
     assert response.status_code == 201, response.text
     ticket = response.json()
-    assert ticket["category_id"] is not None
-    assert ticket["priority"] == "HIGH"
+    assert_answered_without_waiting_for_ai(ticket)
+    saved = await stored_ticket(db_session, ticket["id"])
+    assert saved.category_id is not None
+    assert saved.priority == "HIGH"
     # Auto-assignment should have assigned the ticket to the agent.
     assert ticket["assigned_agent_id"] == str(agent.id)
     assert ticket["assignment_source"] == "AUTO"

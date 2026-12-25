@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, Inbox, Menu as MenuIcon, Plus } from 'lucide-react';
+import { Home, Inbox, Menu as MenuIcon, Plus, Sparkles } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
 import Button from '../components/ui/Button';
@@ -24,6 +24,12 @@ const LINKS = [
     label: 'My tickets',
     icon: Inbox,
     isActive: (pathname) => pathname.startsWith('/customer/tickets') && pathname !== '/customer/tickets/create',
+  },
+  {
+    to: '/assistant',
+    label: 'Ask AI',
+    icon: Sparkles,
+    isActive: (pathname) => pathname === '/assistant',
   },
 ];
 

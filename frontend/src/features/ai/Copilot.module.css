@@ -326,3 +326,66 @@
   color: var(--color-text-secondary);
   animation: ui-fade-in var(--duration-base);
 }
+
+/* ---------- Resolve with knowledge base ---------- */
+
+.agentNote {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  border-radius: 8px;
+}
+
+.agentNote svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.agentNote p {
+  margin: 0;
+}
+
+.sources,
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.steps {
+  margin-top: 6px;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.sources li::marker,
+.steps li::marker {
+  color: var(--color-ai);
+}
+
+.sourceTitle,
+.stepLabel {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+
+.sourcePages {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.sourceExcerpt {
+  margin: 2px 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}

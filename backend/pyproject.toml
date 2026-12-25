@@ -16,3 +16,6 @@ include = ["app*"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+markers = [
+    "real_local_model: loads the downloaded local embedding model (runs offline; skipped if it has not been downloaded)",
+]

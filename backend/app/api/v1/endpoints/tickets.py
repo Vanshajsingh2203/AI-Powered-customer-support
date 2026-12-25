@@ -2,7 +2,7 @@
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, status, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
@@ -13,7 +13,8 @@ from app.schemas.ticket import TicketCreate, TicketUpdate, TicketResponse
 from app.schemas.ticket import TicketListResponse
 from app.schemas.ai.summary import TicketSummary
 from app.schemas.ai.sentiment import TicketSuggestedReply
-from app.services.ticket_service import TicketService
+from app.services.ticket_service import TicketService, classify_ticket_in_background
+from app.core.background import SessionFactory, get_background_session_factory, schedule_background_job
 from app.services.auto_assignment import auto_assign_ticket
 from app.services.ticket_ai_context_service import ticket_ai_context_service
 
@@ -30,9 +31,16 @@ ticket_service = TicketService()
 )
 async def create_ticket(
     ticket_data: TicketCreate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    session_factory: SessionFactory = Depends(get_background_session_factory),
 ):
+    """
+    Create a ticket and answer at once. If the customer chose no category,
+    AI classification runs after the response (see
+    classify_ticket_in_background) and fills in category and priority.
+    """
     try:
         ticket = await ticket_service.create_ticket(
             db, ticket_data, current_user
@@ -40,6 +48,11 @@ async def create_ticket(
 
         await auto_assign_ticket(db=db, ticket_id=ticket.id)
         await db.commit()
+
+        if ticket_data.category_id is None:
+            schedule_background_job(
+                background_tasks, classify_ticket_in_background, ticket.id, session_factory=session_factory
+            )
 
         # Retrieve ticket with its category eagerly loaded.
         ticket = await ticket_service.get_ticket_with_category(

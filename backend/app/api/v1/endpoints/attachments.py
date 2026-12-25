@@ -1,4 +1,5 @@
 
+import logging
 from uuid import UUID
 
 from fastapi import (
@@ -9,6 +10,7 @@ from fastapi import (
     File,
     status,
 )
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,8 +18,11 @@ from app.database.session import get_db
 from app.dependencies import get_current_user
 from app.models.ticket import Ticket
 from app.models.user import User
+from app.schemas.attachment import AttachmentResponse
 from app.services.attachment_service import AttachmentService
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Attachments"])
 
@@ -156,3 +161,63 @@ async def upload_attachment(
     finally:
         await file.close()
 
+
+
+# --------------------------------------------------
+# Route: List a ticket's attachments
+# --------------------------------------------------
+
+@router.get(
+    "/tickets/{ticket_id}/attachments",
+    response_model=list[AttachmentResponse],
+)
+async def list_attachments(
+    ticket_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Files attached to a ticket; same access rules as the ticket itself."""
+    await get_accessible_ticket(ticket_id=ticket_id, current_user=current_user, db=db)
+    attachments = await attachment_service.list_attachments(db, ticket_id)
+    return [attachment_service.to_response(a) for a in attachments]
+
+
+# --------------------------------------------------
+# Route: Download one attachment
+# --------------------------------------------------
+
+@router.get("/tickets/{ticket_id}/attachments/{attachment_id}/download")
+async def download_attachment(
+    ticket_id: UUID,
+    attachment_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Send the file as a download.
+
+    - The content type comes from the validated extension, not from what
+      the uploader's browser claimed.
+    - "Content-Disposition: attachment" makes the browser save the file
+      instead of opening it as a page, and "nosniff" stops it guessing a
+      different type. Together they stop an uploaded file from running
+      as a web page in another user's browser.
+    """
+    await get_accessible_ticket(ticket_id=ticket_id, current_user=current_user, db=db)
+
+    attachment = await attachment_service.get_attachment(db, ticket_id, attachment_id)
+    if attachment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found")
+
+    path = attachment_service.stored_file_path(attachment)
+    if path is None:
+        logger.error("Attachment %s has no readable file on disk", attachment.id)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment file not found")
+
+    return FileResponse(
+        path,
+        media_type=attachment_service.safe_content_type(attachment.file_name),
+        filename=attachment.file_name,
+        content_disposition_type="attachment",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+    )
