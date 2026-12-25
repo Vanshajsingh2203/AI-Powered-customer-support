@@ -336,8 +336,10 @@ function TicketWorkspace({ role }) {
     <CopilotPanel
       summary={ai.summary}
       reply={ai.reply}
+      resolution={ai.resolution}
       onGenerateSummary={ai.generateSummary}
       onGenerateReply={ai.generateReply}
+      onGenerateResolution={ai.generateResolution}
       onInsertReply={handleInsert}
     />
   );

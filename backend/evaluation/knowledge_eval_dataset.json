@@ -1,0 +1,111 @@
+{
+  "description": "Synthetic, fictional help-centre corpus (ExampleCo) and labelled questions for knowledge-base retrieval and answer evaluation. Contains no real customer, company or confidential data, so it is safe to embed with an approved provider.",
+  "documents": [
+    {
+      "title": "Refund Policy",
+      "pages": [
+        "Refund Policy\n\nThis policy explains when ExampleCo refunds subscription payments.\n\nAnnual plans can be refunded in full within 30 days of the purchase date. After 30 days, annual plans are not refundable, but you can cancel at any time to stop the next renewal.\n\nMonthly plans can be refunded within 7 days of the most recent charge. Refunds are not available for add-on credits that have already been used.",
+        "How to request a refund\n\nOpen a support ticket with the category Billing and include the invoice number from the charge you want refunded. A billing specialist reviews every request.\n\nApproved refunds are returned to the original payment method. Card refunds usually appear within 5 to 10 business days. Bank transfer refunds can take up to 14 business days. ExampleCo cannot send a refund to a different card or bank account.",
+        "Exceptions\n\nDuplicate charges caused by a payment error are always refunded, regardless of the refund window. Accounts that were closed for violating the Terms of Service are not eligible for refunds. Partial-month refunds are not offered for monthly plans."
+      ]
+    },
+    {
+      "title": "Holiday Refund Extension 2026",
+      "pages": [
+        "Holiday refund extension\n\nFor annual plans purchased between 1 December 2026 and 15 January 2027, the refund window is extended to 45 days from the purchase date. All other rules in the Refund Policy still apply, including the exceptions for duplicate charges."
+      ]
+    },
+    {
+      "title": "Account Security Guide",
+      "pages": [
+        "Resetting your password\n\nIf you forget your password, choose Forgot password on the sign-in page and enter your account email. We send a reset link that is valid for 30 minutes. If the email does not arrive, check your spam folder and make sure you used the address registered on your account.",
+        "Two-factor authentication\n\nYou can protect your account with two-factor authentication using an authenticator app or SMS codes. When you turn it on, you receive 10 single-use backup codes. Store them somewhere safe: each backup code can replace a two-factor code once if you lose access to your phone.",
+        "Account lockout\n\nAfter 5 failed sign-in attempts in a row, the account is locked for 15 minutes to protect it from password guessing. Wait for the lock to expire and try again, or reset your password. If you are still locked out, open a support ticket. ExampleCo staff will never ask you for your password or your two-factor codes."
+      ]
+    },
+    {
+      "title": "Shipping and Delivery",
+      "pages": [
+        "Delivery options\n\nExampleCo card readers ship from our regional warehouse. Standard shipping takes 3 to 5 business days. Express shipping takes 1 to 2 business days for orders placed before 2 pm. Standard shipping is free for orders over 50 USD.",
+        "International orders and tracking\n\nInternational delivery takes 7 to 14 business days depending on the destination. Customs duties and import taxes are paid by the customer when the package arrives. A tracking number is emailed to you as soon as the package leaves the warehouse.",
+        "Damaged or missing items\n\nIf an item arrives damaged, report it within 48 hours of delivery and attach photos of the item and the packaging. We ship a free replacement once the report is approved. Missing packages can be reported after the expected delivery date has passed."
+      ]
+    },
+    {
+      "title": "Plans and Billing",
+      "pages": [
+        "Plans\n\nExampleCo offers three plans. Basic supports up to 3 users. Pro supports up to 20 users and adds reporting. Business supports unlimited users and adds single sign-on (SSO) and live chat support.",
+        "Changing your plan\n\nAn upgrade takes effect immediately, and you are charged a prorated amount for the rest of the current billing period. A downgrade takes effect at the end of the current billing cycle, so you keep your current features until then. Invoices are available under Settings, then Billing.",
+        "Cancelling\n\nYou can cancel at any time. After you cancel, the account becomes read-only until the end of the paid period. Your data is kept for 30 days after cancellation and is then deleted permanently, so export anything you need before that."
+      ]
+    },
+    {
+      "title": "Support Hours and Response Times",
+      "pages": [
+        "Support hours\n\nOur support team works Monday to Friday, 9:00 to 18:00 IST, and is closed on public holidays. Tickets created outside these hours are answered on the next working day.\n\nTarget first-response times during support hours: urgent tickets within 4 hours, high priority within 8 hours, normal priority within 1 business day, and low priority within 3 business days.",
+        "Contact channels\n\nAll customers can open support tickets from the help centre. Live chat is available on the Business plan only. ExampleCo does not offer phone support."
+      ]
+    },
+    {
+      "title": "Exporting Your Data",
+      "pages": [
+        "Exporting your data\n\nAccount owners can export customers, transactions and reports as CSV files from Settings, then Data export. Large exports are prepared in the background and a download link is emailed when the file is ready. Download links expire after 7 days."
+      ]
+    },
+    {
+      "title": "Managing Team Members",
+      "pages": [
+        "Managing team members\n\nAccount owners and admins can invite team members by email from Settings, then Team. Each member gets one of three roles: owner, admin or member. Removing a member signs them out of all devices immediately. The number of members you can add depends on your plan."
+      ]
+    },
+    {
+      "title": "Card Reader Setup",
+      "pages": [
+        "Setting up your card reader\n\nCharge the card reader for two hours before first use. Pair it with the ExampleCo mobile app over Bluetooth, then follow the on-screen steps to install the latest firmware. If pairing fails, restart both the reader and your phone and try again."
+      ]
+    },
+    {
+      "title": "Invoices and Taxes",
+      "pages": [
+        "Invoices and taxes\n\nAn invoice is created for every payment and can be downloaded as a PDF. You can add your company name and tax ID to future invoices from the billing settings. Invoices that were already issued cannot be changed. Prices shown on the website exclude local taxes."
+      ]
+    },
+    {
+      "title": "Integrations",
+      "pages": [
+        "Integrations\n\nExampleCo connects with popular accounting and e-commerce tools. Integrations are turned on from Settings, then Integrations, and each one asks you to sign in to the other service. Synced data refreshes every hour. Disconnecting an integration stops future syncs but keeps data that was already imported."
+      ]
+    },
+    {
+      "title": "Privacy Overview",
+      "pages": [
+        "Privacy overview\n\nExampleCo stores account data in encrypted databases and only uses it to provide the service. You can request a copy of your personal data or ask for it to be deleted by opening a support ticket. Payment card numbers are handled by our payment processor and are never stored on our servers."
+      ]
+    }
+  ],
+  "cases": [
+    {"id": "direct-01", "category": "direct", "answerable": true, "question": "How long is the password reset link valid?", "expected": [{"document": "Account Security Guide", "contains": "valid for 30 minutes", "page": 1}]},
+    {"id": "direct-02", "category": "direct", "answerable": true, "question": "What are your support hours?", "expected": [{"document": "Support Hours and Response Times", "contains": "9:00 to 18:00 IST", "page": 1}]},
+    {"id": "direct-03", "category": "direct", "answerable": true, "question": "How long does express shipping take?", "expected": [{"document": "Shipping and Delivery", "contains": "1 to 2 business days", "page": 1}]},
+    {"id": "direct-04", "category": "direct", "answerable": true, "question": "How many users does the Pro plan support?", "expected": [{"document": "Plans and Billing", "contains": "up to 20 users", "page": 1}]},
+    {"id": "direct-05", "category": "direct", "answerable": true, "question": "How long is my data kept after I cancel?", "expected": [{"document": "Plans and Billing", "contains": "kept for 30 days after cancellation", "page": 3}]},
+    {"id": "direct-06", "category": "direct", "answerable": true, "question": "How many backup codes do I get with two-factor authentication?", "expected": [{"document": "Account Security Guide", "contains": "10 single-use backup codes", "page": 2}]},
+    {"id": "paraphrase-01", "category": "paraphrase", "answerable": true, "question": "I typed the wrong password too many times and now I can't get in. How long until I can try again?", "expected": [{"document": "Account Security Guide", "contains": "locked for 15 minutes", "page": 3}]},
+    {"id": "paraphrase-02", "category": "paraphrase", "answerable": true, "question": "When will the money show up on my card after my refund is approved?", "expected": [{"document": "Refund Policy", "contains": "5 to 10 business days", "page": 2}]},
+    {"id": "paraphrase-03", "category": "paraphrase", "answerable": true, "question": "My card reader arrived broken. What should I do?", "expected": [{"document": "Shipping and Delivery", "contains": "within 48 hours of delivery", "page": 3}]},
+    {"id": "paraphrase-04", "category": "paraphrase", "answerable": true, "question": "If I move to a cheaper plan, when does the change kick in?", "expected": [{"document": "Plans and Billing", "contains": "end of the current billing cycle", "page": 2}]},
+    {"id": "paraphrase-05", "category": "paraphrase", "answerable": true, "question": "Who pays the import fees on orders sent abroad?", "expected": [{"document": "Shipping and Delivery", "contains": "paid by the customer", "page": 2}]},
+    {"id": "multi-01", "category": "multi_evidence", "answerable": true, "question": "What is the difference between upgrading and downgrading my plan?", "expected": [{"document": "Plans and Billing", "contains": "upgrade takes effect immediately", "page": 2}, {"document": "Plans and Billing", "contains": "downgrade takes effect at the end of the current billing cycle", "page": 2}]},
+    {"id": "multi-02", "category": "multi_evidence", "answerable": true, "question": "My account is locked and I lost my phone with the authenticator app. How do I get back in?", "expected": [{"document": "Account Security Guide", "contains": "locked for 15 minutes", "page": 3}, {"document": "Account Security Guide", "contains": "backup code can replace a two-factor code", "page": 2}]},
+    {"id": "multi-03", "category": "multi_evidence", "answerable": true, "question": "When is support available and how quickly is an urgent ticket answered?", "expected": [{"document": "Support Hours and Response Times", "contains": "Monday to Friday", "page": 1}, {"document": "Support Hours and Response Times", "contains": "urgent tickets within 4 hours", "page": 1}]},
+    {"id": "page-01", "category": "page_reference", "answerable": true, "question": "What does the refund policy say about duplicate charges?", "expected": [{"document": "Refund Policy", "contains": "Duplicate charges caused by a payment error", "page": 3}]},
+    {"id": "page-02", "category": "page_reference", "answerable": true, "question": "When do I receive a tracking number for my order?", "expected": [{"document": "Shipping and Delivery", "contains": "tracking number is emailed", "page": 2}]},
+    {"id": "page-03", "category": "page_reference", "answerable": true, "question": "Which two-factor authentication methods can I use?", "expected": [{"document": "Account Security Guide", "contains": "authenticator app or SMS codes", "page": 2}]},
+    {"id": "conflict-01", "category": "conflicting", "answerable": true, "question": "How many days do I have to request a refund for an annual plan bought on 10 December 2026?", "expected": [{"document": "Refund Policy", "contains": "within 30 days of the purchase date", "page": 1}, {"document": "Holiday Refund Extension 2026", "contains": "extended to 45 days", "page": 1}]},
+    {"id": "conflict-02", "category": "conflicting", "answerable": true, "question": "Is the refund window for annual plans 30 days?", "expected": [{"document": "Refund Policy", "contains": "within 30 days of the purchase date", "page": 1}, {"document": "Holiday Refund Extension 2026", "contains": "extended to 45 days", "page": 1}]},
+    {"id": "unanswerable-01", "category": "unanswerable", "answerable": false, "question": "Do you offer a student discount?", "expected": []},
+    {"id": "unanswerable-02", "category": "unanswerable", "answerable": false, "question": "Can I pay with cryptocurrency?", "expected": []},
+    {"id": "unanswerable-03", "category": "unanswerable", "answerable": false, "question": "What is the email address of your CEO?", "expected": []},
+    {"id": "unanswerable-04", "category": "unanswerable", "answerable": false, "question": "Is there an offline mode in the Android app?", "expected": []}
+  ]
+}

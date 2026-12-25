@@ -61,6 +61,7 @@ async def generate_structured(
     output_model: Type[T],
     system_instruction: str = "You are a helpful AI assistant.",
     timeout_seconds: float = STRUCTURED_LLM_TIMEOUT_SECONDS,
+    model_name: str | None = None,
 ) -> T:
     """
     Generate a structured Pydantic output using LangChain's with_structured_output().
@@ -73,6 +74,7 @@ async def generate_structured(
         output_model: The Pydantic model class to parse the response into.
         system_instruction: System instruction for the model.
         timeout_seconds: Maximum seconds to wait for the model response.
+        model_name: Optional Gemini model override (default: GEMINI_MODEL).
 
     Returns:
         An instance of output_model populated from the model's response.
@@ -84,7 +86,7 @@ async def generate_structured(
     """
 
     try:
-        model = get_gemini_model()
+        model = get_gemini_model(model_name) if model_name else get_gemini_model()
         structured_model = model.with_structured_output(output_model)
 
         prompt_template = ChatPromptTemplate.from_messages(

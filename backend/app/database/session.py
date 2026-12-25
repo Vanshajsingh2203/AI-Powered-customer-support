@@ -22,3 +22,12 @@ AsyncSessionLocal = async_sessionmaker(
 async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
+
+
+def get_session_factory():
+    """
+    Dependency for code that opens its own short sessions (for example to
+    avoid holding a connection while waiting for an AI provider). Tests
+    override it to use the test database.
+    """
+    return AsyncSessionLocal

@@ -8,6 +8,8 @@ if hasattr(asyncio, "WindowsSelectorEventLoopPolicy"):
     )
 from httpx import ASGITransport, AsyncClient
 
+from sqlalchemy import text
+
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -18,6 +20,7 @@ from app.main import app as fastapi_app
 from app.config import settings
 from app.database.base import Base
 from app.database.session import get_db
+from app.core.background import get_background_session_factory
 
 # Import all models so SQLAlchemy knows about every table.
 import app.models
@@ -38,8 +41,11 @@ async def test_engine():
         pool_pre_ping=True,
     )
 
-    # Create all tables before the test.
+    # Create all tables before the test. pgvector must be enabled first,
+    # because knowledge_chunks has a VECTOR column. drop_all below never
+    # removes the extension, so this is a no-op after the first run.
     async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         await conn.run_sync(Base.metadata.create_all)
 
     yield engine
@@ -81,6 +87,16 @@ async def client(db_session):
         yield db_session
 
     fastapi_app.dependency_overrides[get_db] = override_get_db
+    # Background jobs (AI classification, document processing) open their own
+    # sessions; in tests they must use the test database, never the real one.
+    background_factory = async_sessionmaker(
+        bind=db_session.bind,
+        class_=AsyncSession,
+        expire_on_commit=False,
+        autoflush=False,
+        join_transaction_mode="create_savepoint",
+    )
+    fastapi_app.dependency_overrides[get_background_session_factory] = lambda: background_factory
 
     transport = ASGITransport(app=fastapi_app)
 
@@ -91,6 +107,7 @@ async def client(db_session):
         yield test_client
 
     fastapi_app.dependency_overrides.pop(get_db, None)
+    fastapi_app.dependency_overrides.pop(get_background_session_factory, None)
 
 
 # ---------------------------------------------------------------------------
@@ -99,6 +116,45 @@ async def client(db_session):
 import pytest
 from app.models.user import User
 from app.core.security import hash_password, create_access_token
+
+
+@pytest.fixture(autouse=True)
+def isolate_embedding_settings(monkeypatch, request):
+    """
+    Tests never depend on the real .env embedding settings and can never
+    reach Gemini embeddings: embeddings start disabled, the provider is
+    the default local one, Gemini embeddings are unconfigured, and
+    creating a real Gemini embeddings client fails. Loading the real local
+    model also fails, except in tests marked `real_local_model`. Tests
+    that need embeddings switch them on and supply fakes themselves.
+    """
+    from app.ai.providers import local_embeddings
+    from app.ai.services import embedding_service
+    from app.config import settings as app_settings
+
+    monkeypatch.setattr(app_settings, "KNOWLEDGE_EMBEDDINGS_ENABLED", False)
+    monkeypatch.setattr(app_settings, "KNOWLEDGE_EMBEDDING_PROVIDER", "local")
+    monkeypatch.setattr(app_settings, "LOCAL_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+    monkeypatch.setattr(app_settings, "LOCAL_EMBEDDING_DIMENSIONS", 384)
+    monkeypatch.setattr(app_settings, "LOCAL_EMBEDDING_BATCH_SIZE", 32)
+    monkeypatch.setattr(app_settings, "GEMINI_EMBEDDING_MODEL", None)
+    monkeypatch.setattr(app_settings, "EMBEDDING_DIMENSIONS", None)
+    monkeypatch.setattr(app_settings, "KNOWLEDGE_RAG_ENABLED", False)
+    monkeypatch.setattr(app_settings, "KNOWLEDGE_RAG_MODEL", None)
+    monkeypatch.setattr(app_settings, "KNOWLEDGE_RAG_MIN_SIMILARITY", None)
+
+    def refuse_real_client():
+        raise AssertionError("Tests must never create a real Gemini embeddings client")
+
+    monkeypatch.setattr(embedding_service, "get_gemini_embeddings", refuse_real_client)
+
+    if request.node.get_closest_marker("real_local_model") is None:
+        def refuse_real_local_model():
+            raise AssertionError(
+                "Tests must not load the real local embedding model unless marked real_local_model"
+            )
+
+        monkeypatch.setattr(local_embeddings, "get_local_embedding_model", refuse_real_local_model)
 
 
 @pytest_asyncio.fixture

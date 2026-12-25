@@ -1,11 +1,13 @@
 import {
   AlertOctagon,
   Bell,
+  BookOpenText,
   CheckCircle2,
   CircleDot,
   Clock3,
   Headset,
   Inbox,
+  Library,
   LayoutDashboard,
   Loader,
   Tags,
@@ -42,6 +44,7 @@ export const STAFF_NAVIGATION = {
           match: ({ pathname, search }) =>
             (pathname === '/agent/dashboard' && hasNoViewFilter(search)) || pathname.startsWith('/agent/tickets/'),
         },
+        { key: 'assistant', label: 'Knowledge assistant', icon: BookOpenText, to: '/assistant' },
       ],
     },
     {
@@ -91,6 +94,7 @@ export const STAFF_NAVIGATION = {
           to: '/admin/tickets?priority=URGENT',
           match: ({ pathname, search }) => pathname === '/admin/tickets' && matchesQuery(search, { priority: 'URGENT' }),
         },
+        { key: 'assistant', label: 'Knowledge assistant', icon: BookOpenText, to: '/assistant' },
       ],
     },
     {
@@ -104,6 +108,7 @@ export const STAFF_NAVIGATION = {
       label: 'Settings',
       items: [
         { key: 'categories', label: 'Categories', icon: Tags, to: '/admin/categories' },
+        { key: 'knowledge', label: 'Knowledge base', icon: Library, to: '/admin/knowledge' },
         { key: 'notifications', label: 'Notifications', icon: Bell, to: '/notifications', badge: 'notifications' },
       ],
     },
@@ -126,7 +131,9 @@ export function getWorkspaceCrumbs(pathname, role) {
     '/admin/agents': 'Agents',
     '/admin/customers': 'Customers',
     '/admin/categories': 'Categories',
+    '/admin/knowledge': 'Knowledge base',
     '/notifications': 'Notifications',
+    '/assistant': 'Knowledge assistant',
   };
 
   return [{ label: names[pathname] || 'Workspace' }];

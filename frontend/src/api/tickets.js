@@ -22,9 +22,9 @@ export const getTicketById = async (ticketId) => {
 };
 
 // Create a new support ticket.
-// When no category is chosen, the backend runs AI classification inside
-// this request (up to 60 s), so the default 15 s timeout would report a
-// false failure while the ticket is still being created.
+// AI classification now runs in the background after the ticket is saved,
+// so this normally returns quickly; the longer timeout is kept as a
+// safety margin on slow connections.
 export const createTicket = async (ticketData) => {
   const response = await api.post('/tickets/', ticketData, {
     timeout: AI_REQUEST_TIMEOUT_MS,

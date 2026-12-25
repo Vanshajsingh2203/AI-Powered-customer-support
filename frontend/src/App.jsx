@@ -26,7 +26,9 @@ const AdminTicketDetailsPage = lazy(() => import('./pages/AdminTicketDetailsPage
 const AgentManagementPage = lazy(() => import('./pages/AgentManagementPage'));
 const CustomerManagementPage = lazy(() => import('./pages/CustomerManagementPage'));
 const CategoryManagementPage = lazy(() => import('./pages/CategoryManagementPage'));
+const KnowledgeBaseAdminPage = lazy(() => import('./pages/KnowledgeBaseAdminPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const KnowledgeAssistantPage = lazy(() => import('./pages/KnowledgeAssistantPage'));
 
 // Component gallery for design review. `import.meta.env.DEV` is false in
 // production builds, so this import (and its route) is removed entirely.
@@ -96,6 +98,7 @@ function App() {
           <Route path="/admin/agents" element={<Lazy page={AgentManagementPage} />} />
           <Route path="/admin/customers" element={<Lazy page={CustomerManagementPage} />} />
           <Route path="/admin/categories" element={<Lazy page={CategoryManagementPage} />} />
+          <Route path="/admin/knowledge" element={<Lazy page={KnowledgeBaseAdminPage} />} />
           <Route path="/admin/tickets" element={<Lazy page={AdminTicketManagementPage} />} />
           <Route path="/admin/tickets/:ticketId" element={<Lazy page={AdminTicketDetailsPage} />} />
         </Route>
@@ -109,6 +112,7 @@ function App() {
           }
         >
           <Route path="/notifications" element={<Lazy page={NotificationsPage} />} />
+          <Route path="/assistant" element={<Lazy page={KnowledgeAssistantPage} />} />
         </Route>
 
         {UiGallery && (

@@ -6,6 +6,7 @@ import { copyText } from '../../lib/clipboard';
 import { formatDateTime, formatRelative, formatTicketRef } from '../../lib/format';
 import { PriorityControl, StatusControl } from './TicketControls';
 import AssigneeControl from './AssigneeControl';
+import TicketAttachments from '../attachments/TicketAttachments';
 import styles from './Workspace.module.css';
 
 // Properties of the ticket and who the customer is.
@@ -86,6 +87,11 @@ function DetailsPanel({ ticket, role, onStatusChange, onPriorityChange, updating
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className={styles.detailsSection} aria-labelledby="ticket-attachments">
+        <h3 id="ticket-attachments" className={styles.detailsHeading}>Attachments</h3>
+        <TicketAttachments ticketId={ticket.id} emptyText="The customer hasn’t attached any files." />
       </section>
 
       <section className={styles.detailsSection} aria-labelledby="ticket-customer">

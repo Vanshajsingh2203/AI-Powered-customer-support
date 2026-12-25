@@ -24,6 +24,7 @@ import PageHeader from '../components/ui/PageHeader';
 import { Skeleton, SkeletonText } from '../components/ui/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { AttachmentList } from '../features/attachments/FileDropzone';
+import TicketAttachments from '../features/attachments/TicketAttachments';
 import { useAttachmentQueue } from '../features/attachments/useAttachmentQueue';
 import { ACCEPT_ATTRIBUTE, ALLOWED_LABEL } from '../features/attachments/validation';
 import ChatThread from '../features/conversation/ChatThread';
@@ -69,6 +70,8 @@ function TicketDetailsPage() {
 
   const fileInputRef = useRef(null);
   const attachments = useAttachmentQueue({ maxFiles: 10 });
+  // Bumped after uploads so the list of saved files reloads.
+  const [filesVersion, setFilesVersion] = useState(0);
 
   // Status changes are not pushed live, so refresh details when the tab regains focus.
   const { reload: reloadTicket } = ticketResource;
@@ -134,6 +137,9 @@ function TicketDetailsPage() {
     if (results.length === 0) return;
     const ok = results.filter((result) => result.ok).length;
     const failed = results.length - ok;
+    // Uploaded files now appear in the saved list; only failures stay in the queue.
+    results.filter((result) => result.ok).forEach((result) => attachments.remove(result.item.key));
+    if (ok) setFilesVersion((version) => version + 1);
     if (ok) toast.success(ok === 1 ? 'File uploaded' : `${ok} files uploaded`, { description: 'Shared with the support team.' });
     if (failed) toast.error(failed === 1 ? 'A file didn’t upload' : `${failed} files didn’t upload`, { description: 'See the details under Files.' });
   };
@@ -307,19 +313,26 @@ function TicketDetailsPage() {
           <Card>
             <CardHeader title="Files" description={ALLOWED_LABEL} />
             <div className={styles.filesBody}>
-              {attachments.items.length > 0 ? (
+              {attachments.items.length > 0 && (
                 <AttachmentList
                   items={attachments.items}
                   onRemove={attachments.remove}
-                  onRetry={(item) => attachments.uploadItem(ticketId, item)}
+                  onRetry={async (item) => {
+                    const result = await attachments.uploadItem(ticketId, item);
+                    if (result?.ok) {
+                      attachments.remove(item.key);
+                      setFilesVersion((version) => version + 1);
+                    }
+                  }}
                 />
-              ) : (
-                <p className={styles.filesEmpty}>
-                  Use the <Paperclip size={13} aria-label="paperclip" /> button in the message box to share screenshots or documents with our team.
-                </p>
               )}
+              <TicketAttachments
+                ticketId={ticketId}
+                refreshKey={filesVersion}
+                emptyText="No files yet. Use the paperclip button in the message box to share screenshots or documents with our team."
+              />
               <p className={styles.filesNote}>
-                Files you upload are shared with the support team. Previously uploaded files aren’t listed here yet.
+                Files you upload are shared with the support team.
               </p>
             </div>
           </Card>

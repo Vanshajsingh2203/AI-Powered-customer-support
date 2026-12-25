@@ -4,7 +4,9 @@ from pathlib import Path
 
 from fastapi import UploadFile, HTTPException, status
 import aiofiles
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from app.models.attachment import Attachment
 from app.services.notification_service import notification_service
 
@@ -21,6 +23,15 @@ ALLOWED_EXTENSIONS = {
 }
 
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+
+# Served content type per allowed extension (see safe_content_type).
+SAFE_CONTENT_TYPES = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".txt": "text/plain; charset=utf-8",
+}
 
 class AttachmentService:
     
@@ -113,6 +124,60 @@ class AttachmentService:
 
         return attachment
     
+    async def list_attachments(self, db: AsyncSession, ticket_id: uuid.UUID) -> list[Attachment]:
+        """All attachments of one ticket, oldest first, with the uploader loaded."""
+        result = await db.execute(
+            select(Attachment)
+            .options(selectinload(Attachment.uploader))
+            .where(Attachment.ticket_id == ticket_id)
+            .order_by(Attachment.created_at)
+        )
+        return list(result.scalars().all())
+
+    async def get_attachment(
+        self, db: AsyncSession, ticket_id: uuid.UUID, attachment_id: uuid.UUID
+    ) -> Attachment | None:
+        """One attachment, only if it belongs to the given ticket."""
+        result = await db.execute(
+            select(Attachment).where(
+                Attachment.id == attachment_id,
+                Attachment.ticket_id == ticket_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    def safe_content_type(self, file_name: str) -> str:
+        """
+        The type to serve a file as, chosen from its (already validated)
+        extension. The type the uploading browser sent is not trusted: a
+        web page uploaded as "text/html" must never be served as one.
+        """
+        return SAFE_CONTENT_TYPES.get(Path(file_name).suffix.lower(), "application/octet-stream")
+
+    def stored_file_path(self, attachment: Attachment) -> Path | None:
+        """
+        The file on disk, or None if it is missing or outside the uploads
+        folder (a tampered path must never let anyone read other files).
+        """
+        path = Path(attachment.file_path).resolve()
+        if not path.is_relative_to(UPLOAD_DIR.resolve()) or not path.is_file():
+            return None
+        return path
+
+    def to_response(self, attachment: Attachment) -> dict:
+        uploader = attachment.__dict__.get("uploader")  # only if already loaded
+        return {
+            "id": attachment.id,
+            "ticket_id": attachment.ticket_id,
+            "file_name": attachment.file_name,
+            "content_type": self.safe_content_type(attachment.file_name),
+            "file_size": attachment.file_size,
+            "uploaded_by": attachment.uploaded_by,
+            "uploader_name": uploader.full_name if uploader else None,
+            "uploader_role": uploader.role if uploader else None,
+            "created_at": attachment.created_at,
+        }
+
     def delete_file(self, file_path: str) -> None:
         path = Path(file_path)
 
